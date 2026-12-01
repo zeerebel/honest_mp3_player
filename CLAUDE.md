@@ -2,11 +2,11 @@
 
 This file is read automatically by Claude Code at the start of a session. Read it fully, then `HANDOFF.md` (START HERE block) and `DEBUGGING.md`.
 
-- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.0.0  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
+- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.0.1  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
 
 ## What this is
 
-A playlist music player. The owner picks MP3 files from the Media Library or pastes links (Settings > Flux Player), then shows the player with `[flux_player]`, the Flux Player block, or a site-wide bottom bar. It was converted from a client snippet for honestpharmco.com (Salient theme); the original files are in `legacy/` for reference. **Core properties, do not "fix" these away:** (1) ONE `Audio` object on `window` (`window.FluxPlayer.audio`), not in the DOM, so AJAX navigation (Salient page transitions) never interrupts the music; on full reloads the engine restores track, position and volume from sessionStorage (`fxp-src`, `fxp-pos`, `fxp-volume`, `fxp-playing`); (2) autoplay flow: try with sound, else muted (`FluxPlayer.autoMuted`), and the first mouse move, scroll, tap or key turns the sound on (`FluxPlayer.started`); (3) engine/UI separation: `flux-player-engine.js` owns playback, `flux-player-controller.js` only draws state and binds `[data-fxp-root]` markup; (4) the UI is hidden by CSS until the controller confirms a running engine (`data-fxp-ready`), so nothing dead shows without JavaScript. Library-free ES5, GSAP never used. Standalone: needs no Flux Core.
+A playlist music player. The owner picks MP3 files from the Media Library or pastes links (Settings > Flux Player), then shows the player with `[flux_player]`, the Flux Player block, or a site-wide bottom bar. It was converted from a client snippet for honestpharmco.com (Salient theme); the original files are in `legacy/` for reference. **Core properties, do not "fix" these away:** (1) ONE `Audio` object on `window` (`window.FluxPlayer.audio`), not in the DOM, so AJAX navigation (Salient page transitions) never interrupts the music; on full reloads the engine restores track, position and volume from sessionStorage (`fxp-src`, `fxp-pos`, `fxp-volume`, `fxp-playing`); (2) autoplay flow: try with sound, else muted (`FluxPlayer.autoMuted`), and the visitor's first click, tap or key press turns the sound on (a mouse move or scroll is tried too, and put back to muted if the browser refuses; `FluxPlayer.started` only after it is confirmed); (3) engine/UI separation: `flux-player-engine.js` owns playback, `flux-player-controller.js` only draws state and binds `[data-fxp-root]` markup; (4) the UI is hidden by CSS until the controller confirms a running engine (`data-fxp-ready`), so nothing dead shows without JavaScript. Library-free ES5, GSAP never used. Standalone: needs no Flux Core.
 
 ## Where things are
 
@@ -23,14 +23,14 @@ A playlist music player. The owner picks MP3 files from the Media Library or pas
 
 `includes/flux-family/loader.php` and `core.php` (kit 1.0.1), `tests/test-family-kit.php`, `FAMILY.md` (read it). Wired in `flux-player.php` (offer + register, slug `flux-player`, **group `ui`, not `cursor`**: it draws no cursor). Card at the end of Settings > Flux Player. Admin-only. **Do not edit the copied kit: edit it in the hub (`flux-family`) and sync it.** The kit's dashboard catalogue does not list Flux Player yet (a kit change for the hub).
 
-## Current state (1.0.0)
+## Current state (1.0.1)
 
-First release. Built from the client snippet without changing its behaviour (persistent audio object, muted-autoplay flow, sessionStorage restore, engine/UI split). New: playlist (prev/next/ended/loop), Media Library picker, shortcode, block, bar, settings page, keyboard access, hostile-theme CSS resets.
+1.0.1 follows an outside audit (FP-01..FP-23, tests `FP-nn`): visitor intent (`fxp-playing`) is kept apart from what the browser allows, the engine owns every playback command (`play`, `pause`, `seek`, `setVolume`, `next`, `prev`, `goTo`) and the controller only sends commands and draws state, older play() promises stand down (generation counter), real gestures unlock sound and weak ones are verified, controller binding is registry-based and rolled back on failure, observer only reacts to player nodes, pointer drags are per pointer id. First release (1.0.0): built from the client snippet without changing its behaviour (persistent audio object, muted-autoplay flow, sessionStorage restore, engine/UI split). New: playlist (prev/next/ended/loop), Media Library picker, shortcode, block, bar, settings page, keyboard access, hostile-theme CSS resets.
 
 ## Open items and unverified claims
 
 - Not run: real WordPress (the block editor, the media modal and the settings page were only checked against stubs and by code reading), real Salient AJAX page transitions, Firefox, Safari/iOS, Samsung, optimizer plugins, real MP3 files (tests use WAV). The seamless-between-pages behaviour depends on the theme keeping `window` alive; that is documented, not enforced.
-- With autoplay on, a visitor who paused and then reloads gets autoplay again (the snippet did the same). The saved `fxp-playing` flag is used only to resume a visitor-started session when autoplay is off.
+- A visitor's pause is remembered for the browser session (`fxp-playing` = 0), so it also holds on the next page when Autoplay is on. The original snippet autoplayed again; this is a deliberate change.
 - The default autoplay is OFF (the client snippet always autoplayed): set it on for the honestpharmco.com install.
 
 ## The owner and the setup
@@ -61,7 +61,7 @@ This repo is one member of the **Flux family** of WordPress plugins by the same 
 | Flux Pin | [`zeerebel/flux-pin`](https://github.com/zeerebel/flux-pin) | scroll | 1.0.1 | Pinned scroll scenes and horizontal-scroll galleries; builds on Flux Core |
 | Flux Magnetic | [`zeerebel/flux-magnetic`](https://github.com/zeerebel/flux-magnetic) | ui | 1.0.1 | Magnetic hover: elements ease toward the pointer and spring back; builds on Flux Core |
 | Flux Distort | [`zeerebel/flux-distort`](https://github.com/zeerebel/flux-distort) | visual | 1.0.1 | WebGL hover distortion for images; builds on Flux Core |
-| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.0.0 | Playlist music player that keeps playing between pages |
+| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.0.1 | Playlist music player that keeps playing between pages |
 
 Not in the family:
 - `super-duper-cursor-v2.0.4a`: GSAP edition of the dual cursor (3.0.x). **Not in the family:** superseded, archive recommended. Never run it next to `super-duper-cursor` (same function names, fatal).

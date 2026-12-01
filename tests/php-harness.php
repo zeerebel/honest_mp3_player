@@ -202,6 +202,36 @@ $fx->admin_assets( 'edit.php' );
 check( 'admin: nothing enqueued on other screens', array() === $GLOBALS['t_enqueued'] );
 $GLOBALS['t_flags']['admin'] = false;
 
+// ---- 1.0.1: outside audit (FP-nn) ------------------------------------------------------------------------
+$GLOBALS['t_options']['flux_player_options'] = $saved;
+$rel = $fx->sanitize( array( 'tracks' => array( array( 'url' => '/wp-content/uploads/music.mp3', 'title' => 'Rel' ), array( 'url' => '//evil.test/x.mp3' ), array( 'url' => 'music.mp3' ), array( 'url' => 'https://ok.test/x.mp3' ) ) ) );
+check( 'FP-15: a root-relative URL becomes an absolute one; protocol-relative and bare names are dropped', 2 === count( $rel['tracks'] ) && 'https://example.test/wp-content/uploads/music.mp3' === $rel['tracks'][0]['url'] && 'https://ok.test/x.mp3' === $rel['tracks'][1]['url'], json_encode( $rel['tracks'] ) );
+$GLOBALS['t_settings_errors'] = array();
+$fx->sanitize( array( 'tracks' => $many ) );
+check( 'FP-16: more tracks than the limit gives the owner a notice', 1 === count( $GLOBALS['t_settings_errors'] ) && false !== strpos( $GLOBALS['t_settings_errors'][0][2], (string) FLUXPLAYER_MAX_TRACKS ), json_encode( $GLOBALS['t_settings_errors'] ) );
+$GLOBALS['t_settings_errors'] = array();
+$fx->sanitize( array( 'tracks' => array_slice( $many, 0, 3 ) ) );
+check( 'FP-16: no notice within the limit', array() === $GLOBALS['t_settings_errors'] );
+check( 'FP-23: the player markup carries the native hidden attribute until the script shows it', 1 === preg_match( '/<div class="fxp-root[^"]*" data-fxp-root hidden/', $fx->shortcode( array() ) ) );
+check( 'bar_space option: on by default, sanitised to 0/1', 1 === $d['bar_space'] && 0 === $fx->sanitize( array() )['bar_space'] && 1 === $fx->sanitize( array( 'bar_space' => '1' ) )['bar_space'] );
+$GLOBALS['t_options']['flux_player_options']['bar'] = 1;
+$GLOBALS['t_options']['flux_player_options']['bar_space'] = 1;
+ob_start(); $fx->render_bar(); $barhtml = ob_get_clean();
+check( 'bar markup asks for room under the page when bar_space is on', false !== strpos( $barhtml, 'data-bar-space="1"' ) );
+$GLOBALS['t_options']['flux_player_options']['bar_space'] = 0;
+ob_start(); $fx->render_bar(); $barhtml = ob_get_clean();
+check( 'bar markup does not when it is off', false === strpos( $barhtml, 'data-bar-space' ) );
+$GLOBALS['t_options']['flux_player_options'] = $saved;
+$GLOBALS['wp_version'] = '5.9';
+$GLOBALS['t_script_args'] = array();
+$fx->register_assets();
+check( 'WordPress before 6.3: the script is registered with the plain in-footer flag, not the strategy array', true === ( $GLOBALS['t_script_args']['flux-player-engine'] ?? null ) );
+$GLOBALS['wp_version'] = '6.4';
+$fx->register_assets();
+check( 'WordPress 6.3 and later: footer + defer strategy', is_array( $GLOBALS['t_script_args']['flux-player-engine'] ) && 'defer' === $GLOBALS['t_script_args']['flux-player-engine']['strategy'] );
+$docs = $readme . file_get_contents( $root . '/README.md' );
+check( 'FP-22: the docs do not claim "no outside requests" or that only the position is stored', ! preg_match( '/does not talk to any outside service|nothing .* except the playback position/i', $docs ) && false !== stripos( $docs, 'configured URLs' ) );
+
 // ---- family kit -----------------------------------------------------------------------------------------
 global $flux_family_registry;
 $reg = isset( $flux_family_registry['flux-player'] ) ? $flux_family_registry['flux-player'] : null;
@@ -217,7 +247,7 @@ check( 'duplicate copy: no fatal, one admin notice', $after === $before + 1 );
 ob_start();
 call_user_func( end( $GLOBALS['t_actions']['admin_notices'] ) );
 $dup = ob_get_clean();
-check( 'duplicate copy: notice says Deactivate, never tells the owner to delete', false !== strpos( $dup, 'Deactivate' ) && false === stripos( $dup, 'Delete the extra' ) );
+check( 'duplicate copy: notice says Deactivate, never tells the owner to delete, and does not claim one folder owns the settings', false !== strpos( $dup, 'Deactivate' ) && false === stripos( $dup, 'Delete the extra' ) && false === stripos( $dup, 'holds your settings' ) && false !== stripos( $dup, 'share the same settings' ), $dup );
 $GLOBALS['t_flags']['admin'] = false;
 
 // ---- uninstall.php --------------------------------------------------------------------------------------

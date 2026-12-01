@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1
+Outside audit of 1.0.0 (FP-01..FP-23); each finding checked against the code first, tests `FP-nn` in `tests/browser.test.js` and `tests/php-harness.php`.
+- Engine: visitor intent is kept apart from what the browser allows. `fxp-playing` is `1` when music is on and `0` only on an explicit pause or when the playlist ends without loop; a refused autoplay or a page unload never writes it (FP-01, FP-02). Without a saved choice the Autoplay setting decides. The engine now starts on pages without a player when music should be on.
+- Engine commands `play`, `pause`, `seek`, `setVolume` are the only way to change playback; the controller no longer touches the audio element or storage (FP-13). A generation counter makes an older `play()` rejection stand down; `AbortError` and `NotSupportedError` are not treated as autoplay refusals (FP-03). `pause()` cancels waiting autoplay and the gesture listeners (FP-05). A saved position is dropped when the track changes before its metadata arrives (FP-04).
+- Gesture unlock: click, key press, touch and pointer-down count as real gestures; mouse move, scroll and wheel are tried but, if the browser pauses the audio when the sound is turned on, the muted state is put back and the engine keeps waiting (FP-06). `started` is set only after the sound is confirmed.
+- Saved volume and position are parsed strictly (FP-14); the position is saved at most once a second and the track address only when it changes (FP-21).
+- Controller: the registry, not a copied attribute, says what is bound, so re-inserted and cloned players work (FP-07); all required nodes are checked before anything is registered and a failure rolls back (FP-08); the MutationObserver only reacts to nodes that are or contain a player (FP-11); pointer drags belong to one pointer id with capture, cancel and lost-capture handling (FP-12); endless streams cannot be seeked (FP-09); Escape returns focus, Home and End set the volume (FP-10); the error look is cleared by the next track (FP-20).
+- CSS: the closed volume popover uses `visibility: hidden` (FP-18); `html[data-fxp-bar-space] body` padding keeps the last content above the bar (FP-19, new option).
+- PHP: root-relative file paths become full addresses and anything else that is not an absolute http(s) address is dropped (FP-15); a playlist over the limit shows a settings notice and the admin refuses a 51st row (FP-16); the player markup carries the `hidden` attribute until the script shows it (FP-23); the script is registered with the plain footer flag before WordPress 6.3; the duplicate-copy notice no longer says one folder holds the settings (FP-17).
+- Docs: autoplay, restore and privacy statements rewritten to match what the code does (FP-22).
+- Checked, no change: the block editor placeholder, the Media Library field handling (values are set as `.value`, never as HTML), optimizer attribute detection (adequate for WordPress-generated tags), settings staying fixed for one AJAX session (documented limit).
+
 ## 1.0.0
 - First release: Flux Player, converted from the honestpharmco.com snippet (`legacy/`).
 - Kept as it was: the persistent `Audio` object on `window`, the muted-autoplay then first-interaction unmute flow, the sessionStorage restore of position and volume, the engine/UI split.

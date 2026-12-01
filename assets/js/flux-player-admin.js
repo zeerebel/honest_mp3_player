@@ -19,7 +19,15 @@
 		});
 	}
 
+	var max = parseInt(list.getAttribute("data-max"), 10) || 50;
+	function full() {
+		if (rows().length < max) { return false; }
+		root.alert(list.getAttribute("data-label-max") + " (" + max + ")");
+		return true;
+	}
+
 	function addRow(values) {
+		if (full()) { return null; }
 		var holder = doc.createElement("tbody");
 		var html = (tpl.innerHTML || "").replace(/__INDEX__/g, String(next++));
 		holder.innerHTML = html;
@@ -38,6 +46,7 @@
 
 	function pick(row) {
 		if (!root.wp || !root.wp.media) { return; }
+		if (!row && rows().length >= max) { full(); return; }
 		var frame = root.wp.media({
 			title: list.getAttribute("data-label-choose") || "Choose audio files",
 			button: { text: list.getAttribute("data-label-use") || "Use these files" },

@@ -8,7 +8,7 @@
  *   cfg=<json>     options for the plugin (tracks, autoplay, loop, volume, accent, bar ...)
  *   sc=0           do not print the shortcode on the page      body=<html> replaces the page body
  *   css=1          hostile host CSS (Salient-like global button rules, transitions)
- *   nojs=1         drop both scripts           noengine=1  drop the engine script only
+ *   nocss=1        drop the stylesheet         nojs=1         drop both scripts           noengine=1  drop the engine script only
  *   nodata=1       drop the data attribute settings (the inline global stays)
  *   nosettings=1   drop both settings carriers  twice=1     include the engine script twice
  *   pre=<js>       raw inline script before everything
@@ -71,6 +71,7 @@ function page(q, port) {
 	if (q.noengine) { scripts = scripts.replace(/<script[^>]*flux-player-engine-js-before[^>]*>[\s\S]*?<\/script>\s*/, "").replace(/<script[^>]*id='flux-player-engine-js'[^>]*><\/script>\s*/, ""); }
 	if (q.nojs) { scripts = ""; }
 	if (q.twice) { scripts = scripts.replace(/(<script[^>]*id='flux-player-engine-js'[^>]*><\/script>)/, "$1$1"); }
+	if (q.nocss) { r.styles = ""; }
 	var body = q.body !== undefined ? q.body : '<div id="header-outer">Header</div><main id="content" style="padding:80px 20px 200px">' + r.shortcode + "<p>Page text</p></main>";
 	return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>fixture</title>" +
 		(q.css ? "<style>" + HOST_CSS + "</style>" : "<style>body{margin:0;background:#222;color:#eee}</style>") +

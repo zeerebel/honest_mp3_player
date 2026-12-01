@@ -13,12 +13,12 @@ How sure is each statement? Chromium behaviour is tested (`tests/`). Firefox, Sa
 4. `FluxPlayer.audio` is `null` until a player or autoplay asks for it. Call `FluxPlayer.ensure()` to create it.
 
 ## 3. No sound
-- Autoplay is blocked until the visitor interacts: `FluxPlayer.autoMuted === true` means it is playing muted and waits for a mouse move, scroll, tap or key press. `FluxPlayer.started` becomes true when sound is on.
+- Autoplay is blocked until the visitor interacts: `FluxPlayer.autoMuted === true` means it is muted (playing muted, or waiting if the browser blocked even that) and waits for a click, tap or key press; a mouse move or scroll is tried too but browsers may refuse. `FluxPlayer.started` becomes true only after the sound was confirmed.
 - `FluxPlayer.error === true` (and the player looks dimmed): the file could not be loaded. Open the file URL in a tab. It must be reachable and a type the browser plays (MP3 is safest).
 - Safari/iOS: audio only starts from a tap. By code reading, not run.
 
 ## 4. The music stops between pages
-That is the theme, not a bug: only themes that load pages with AJAX keep `window` alive. On a full page load the browser stops the audio; the engine then resumes at the saved track and position after the new page starts (muted at first if the browser requires it). To check: in the console, `window.__x = 1`, click a link, `window.__x`. If it is `undefined`, the whole page reloaded.
+Only themes that load pages with AJAX keep `window` alive, so a full page load stops the audio by design of the browser. Also check that the visitor did not pause: a pause is remembered for the session (`sessionStorage.getItem('fxp-playing') === '0'`). On a full page load the browser stops the audio; the engine then resumes at the saved track and position after the new page starts (muted at first if the browser requires it). To check: in the console, `window.__x = 1`, click a link, `window.__x`. If it is `undefined`, the whole page reloaded.
 
 ## 5. Two players or two songs at once
 Only one engine can exist per window. If you left the old footer snippet (`legacy/hpc-global-audio.php`) on the site, remove it. The old controller markup (`cfmp-*`) can be removed too.
@@ -27,6 +27,6 @@ Only one engine can exist per window. If you left the old footer snippet (`legac
 `bash tests/run.sh`: php -l, node --check, PHP harness (settings, sanitising, enqueue rules, tags, shortcode, uninstall), kit test, Chromium (autoplay flows, playlist, persistence across a simulated AJAX swap, reload restore, controls, hostile CSS, bar, print, errors).
 
 ## 7. Known limits
-- A visitor who paused and then reloads gets autoplay again when Autoplay is on (the original snippet did too).
+- The saved choice is per browser tab session: a new tab starts again from the Autoplay setting.
 - No seamless playback on full-reload themes (documented option (b) in `legacy/PLUGIN-CONVERSION-BRIEF.md`, not built).
 - Block editor and media modal: not run in a real WordPress.

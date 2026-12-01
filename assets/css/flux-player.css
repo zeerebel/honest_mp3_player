@@ -1,6 +1,6 @@
 /*
  * Flux Player. The player UI is hidden until flux-player-controller.js has bound it to a running engine
- * (it sets data-fxp-ready), so without JavaScript nothing dead is shown. Colours come from the CSS variables
+ * (it sets data-fxp-ready and removes the hidden attribute), so without JavaScript nothing dead is shown. Colours come from the CSS variables
  * below; --fxp-accent and --fxp-glow are set inline from the plugin settings.
  */
 .fxp-root {
@@ -147,12 +147,13 @@
 	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
 	opacity: 0;
+	visibility: hidden;   /* closed: out of the tab order and the accessibility tree, after the fade-out */
 	pointer-events: none;
 	transform: translateX(-50%) translateY(8px) scale(0.92);
 	transform-origin: bottom center;
-	transition: opacity 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+	transition: opacity 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s linear 0.22s;
 }
-.fxp-vol-pop.is-open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }
+.fxp-vol-pop.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); transition-delay: 0s; }
 .fxp-vol-pop::after {
 	content: "";
 	position: absolute;
@@ -213,6 +214,9 @@
 	.fxp-bar .fxp-cur, .fxp-bar .fxp-btn-prev { display: none; }
 	.fxp-bar .fxp-controls { gap: 8px; }
 }
+
+/* When the bar asks for room, the page gets bottom padding as tall as the bar (set by the script). */
+html[data-fxp-bar-space] body { padding-bottom: var(--fxp-bar-height, 64px); }
 
 @media (prefers-reduced-motion: reduce) {
 	.fxp-root button.fxp-btn, .fxp-root button.fxp-vol-btn, .fxp-vol-pop { transition: none; }

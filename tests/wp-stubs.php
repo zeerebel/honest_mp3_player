@@ -58,6 +58,9 @@ function esc_url_raw( $u, $protocols = null ) {
 	if ( empty( $p['scheme'] ) || ( $protocols && ! in_array( strtolower( $p['scheme'] ), $protocols, true ) ) ) { return ''; }
 	return $u;
 }
+function home_url( $p = '' ) { return 'https://example.test' . $p; }
+function add_settings_error( $a, $b, $m, $t = 'error' ) { $GLOBALS['t_settings_errors'][] = array( $a, $b, $m, $t ); }
+$GLOBALS['wp_version'] = '6.4';
 function esc_attr__( $s ) { return esc_attr( $s ); }
 function esc_attr_e( $s ) { echo esc_attr( $s ); }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
@@ -77,7 +80,7 @@ function settings_fields( $g ) { echo '<input type="hidden" name="option_page" v
 function submit_button() { echo '<input type="submit">'; }
 function add_options_page( $a, $b, $cap, $slug ) { $GLOBALS['t_menu'][] = array( $cap, $slug ); return 'settings_page_' . $slug; }
 function register_setting( $group, $name, $args ) { $GLOBALS['t_settings'][ $name ] = $args; }
-function wp_register_script( $h, $src, $deps = array(), $ver = false, $args = array() ) { $GLOBALS['t_registered']['script'][ $h ] = $src; $GLOBALS['t_deps'][ $h ] = $deps; }
+function wp_register_script( $h, $src, $deps = array(), $ver = false, $args = array() ) { $GLOBALS['t_registered']['script'][ $h ] = $src; $GLOBALS['t_deps'][ $h ] = $deps; $GLOBALS['t_script_args'][ $h ] = $args; }
 function wp_script_is( $h, $list = 'enqueued' ) { return 'registered' === $list && ! empty( $GLOBALS['t_flags']['core_registered'] ) && 'flux-core' === $h; }
 function sanitize_text_field( $s ) { return trim( preg_replace( '/\s+/', ' ', strip_tags( (string) $s ) ) ); }
 function wp_register_style( $h, $src ) { $GLOBALS['t_registered']['style'][ $h ] = $src; }

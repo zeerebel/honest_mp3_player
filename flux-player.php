@@ -3,7 +3,7 @@
  * Plugin Name:       Flux Player
  * Plugin URI:        https://github.com/zeerebel/flux-player
  * Description:       A playlist music player for your site. Pick MP3 files from the Media Library or paste links, then show the player with a shortcode, a block or a site-wide bottom bar. The music keeps playing while visitors move between pages on themes that load pages with AJAX, and resumes where it left off on themes that do not.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 5.6
  * Requires PHP:      7.2
  * Author:            Mark Phu
@@ -26,14 +26,14 @@ if ( defined( 'FLUXPLAYER_VERSION' ) ) {
 		add_action(
 			'admin_notices',
 			function () {
-				echo '<div class="notice notice-warning"><p>' . esc_html__( 'Flux Player is installed twice. Deactivate the extra copy; the first one loaded is in use. Do not delete the copy that holds your settings while both are installed.', 'flux-player' ) . '</p></div>';
+				echo '<div class="notice notice-warning"><p>' . esc_html__( 'Flux Player is installed twice. Deactivate the extra copy; the first one loaded is in use. Both copies share the same settings.', 'flux-player' ) . '</p></div>';
 			}
 		);
 	}
 	return;
 }
 
-define( 'FLUXPLAYER_VERSION', '1.0.0' );
+define( 'FLUXPLAYER_VERSION', '1.0.1' );
 define( 'FLUXPLAYER_FILE', __FILE__ );
 define( 'FLUXPLAYER_URL', plugin_dir_url( __FILE__ ) );
 define( 'FLUXPLAYER_OPTION', 'flux_player_options' );
@@ -98,6 +98,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				'loop'     => 1,
 				'accent'   => '#e03030',
 				'bar'      => 0,
+				'bar_space' => 1,
 			);
 		}
 
@@ -112,6 +113,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			$o['autoplay'] = empty( $o['autoplay'] ) ? 0 : 1;
 			$o['loop']     = empty( $o['loop'] ) ? 0 : 1;
 			$o['bar']      = empty( $o['bar'] ) ? 0 : 1;
+			$o['bar_space'] = empty( $o['bar_space'] ) ? 0 : 1;
 			return $o;
 		}
 
@@ -129,9 +131,13 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			return $base;
 		}
 
-		/** Clean a list of tracks: http(s) URLs only, plain-text title and artist, at most FLUXPLAYER_MAX_TRACKS. */
-		public static function clean_tracks( $tracks ) {
-			$out = array();
+		/**
+		 * Clean a list of tracks: absolute http(s) URLs only (a root-relative path is made absolute with the site address),
+		 * plain-text title and artist, at most FLUXPLAYER_MAX_TRACKS. $dropped receives how many valid tracks were over the limit.
+		 */
+		public static function clean_tracks( $tracks, &$dropped = null ) {
+			$out     = array();
+			$dropped = 0;
 			if ( ! is_array( $tracks ) ) {
 				return $out;
 			}
@@ -139,8 +145,16 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				if ( ! is_array( $t ) || empty( $t['url'] ) || ! is_string( $t['url'] ) ) {
 					continue;
 				}
-				$url = esc_url_raw( trim( $t['url'] ), array( 'http', 'https' ) );
-				if ( '' === $url ) {
+				$raw = trim( $t['url'] );
+				if ( 0 === strpos( $raw, '/' ) && 0 !== strpos( $raw, '//' ) ) {
+					$raw = home_url( $raw );   // /wp-content/uploads/song.mp3 -> https://example.com/wp-content/uploads/song.mp3
+				}
+				$url = esc_url_raw( $raw, array( 'http', 'https' ) );
+				if ( '' === $url || ! preg_match( '#^https?://[^/]#i', $url ) ) {
+					continue;   // the player needs an absolute address
+				}
+				if ( count( $out ) >= FLUXPLAYER_MAX_TRACKS ) {
+					$dropped++;
 					continue;
 				}
 				$title = isset( $t['title'] ) ? sanitize_text_field( (string) $t['title'] ) : '';
@@ -153,9 +167,6 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					'artist' => isset( $t['artist'] ) ? sanitize_text_field( (string) $t['artist'] ) : '',
 					'id'     => isset( $t['id'] ) ? absint( $t['id'] ) : 0,
 				);
-				if ( count( $out ) >= FLUXPLAYER_MAX_TRACKS ) {
-					break;
-				}
 			}
 			return $out;
 		}
@@ -191,10 +202,9 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 
 		public function register_assets() {
 			wp_register_style( 'flux-player', FLUXPLAYER_URL . 'assets/css/flux-player.css', array(), FLUXPLAYER_VERSION );
-			$args = array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			);
+			// The array form (footer + defer strategy) needs WordPress 6.3; older versions only understand the flag.
+			$wp_version = isset( $GLOBALS['wp_version'] ) ? (string) $GLOBALS['wp_version'] : '6.3';
+			$args       = version_compare( $wp_version, '6.3', '>=' ) ? array( 'in_footer' => true, 'strategy' => 'defer' ) : true;
 			wp_register_script( 'flux-player-engine', FLUXPLAYER_URL . 'assets/js/flux-player-engine.js', array(), FLUXPLAYER_VERSION, $args );
 			wp_register_script( 'flux-player-controller', FLUXPLAYER_URL . 'assets/js/flux-player-controller.js', array( 'flux-player-engine' ), FLUXPLAYER_VERSION, $args );
 		}
@@ -336,7 +346,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 
 			ob_start();
 			?>
-<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-fxp-root style="<?php echo esc_attr( $style ); ?>" role="group" aria-label="<?php esc_attr_e( 'Music player', 'flux-player' ); ?>" data-label-play="<?php esc_attr_e( 'Play', 'flux-player' ); ?>" data-label-pause="<?php esc_attr_e( 'Pause', 'flux-player' ); ?>" data-label-mute="<?php esc_attr_e( 'Muted', 'flux-player' ); ?>" data-label-of="<?php esc_attr_e( 'of', 'flux-player' ); ?>">
+<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-fxp-root hidden<?php echo ( 'bar' === $variant && ! empty( $o['bar_space'] ) ) ? ' data-bar-space="1"' : ''; ?> style="<?php echo esc_attr( $style ); ?>" role="group" aria-label="<?php esc_attr_e( 'Music player', 'flux-player' ); ?>" data-label-play="<?php esc_attr_e( 'Play', 'flux-player' ); ?>" data-label-pause="<?php esc_attr_e( 'Pause', 'flux-player' ); ?>" data-label-mute="<?php esc_attr_e( 'Muted', 'flux-player' ); ?>" data-label-of="<?php esc_attr_e( 'of', 'flux-player' ); ?>">
 	<div class="fxp-body">
 		<div class="fxp-info">
 			<p class="fxp-title" data-fxp="title"><?php echo esc_html( $first['title'] ); ?></p>
@@ -468,14 +478,25 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			$d     = self::defaults();
 			$input = is_array( $input ) ? $input : array();
 			$vol   = isset( $input['volume'] ) && is_numeric( $input['volume'] ) ? (int) $input['volume'] : $d['volume'];
+			$dropped = 0;
+			$tracks  = self::clean_tracks( isset( $input['tracks'] ) ? array_values( (array) $input['tracks'] ) : array(), $dropped );
+			if ( $dropped > 0 ) {
+				add_settings_error(
+					FLUXPLAYER_OPTION,
+					'fxp_too_many',
+					/* translators: 1: number of tracks that were left out, 2: the limit */
+					sprintf( __( '%1$d track(s) were not saved: a playlist can hold at most %2$d tracks.', 'flux-player' ), $dropped, FLUXPLAYER_MAX_TRACKS )
+				);
+			}
 			return array(
 				'enabled'  => empty( $input['enabled'] ) ? 0 : 1,
-				'tracks'   => self::clean_tracks( isset( $input['tracks'] ) ? array_values( (array) $input['tracks'] ) : array() ),
+				'tracks'   => $tracks,
 				'autoplay' => empty( $input['autoplay'] ) ? 0 : 1,
 				'volume'   => (int) max( 0, min( 100, $vol ) ),
 				'loop'     => empty( $input['loop'] ) ? 0 : 1,
 				'accent'   => self::clean_color( isset( $input['accent'] ) ? $input['accent'] : '', $d['accent'] ),
 				'bar'      => empty( $input['bar'] ) ? 0 : 1,
+				'bar_space' => empty( $input['bar_space'] ) ? 0 : 1,
 			);
 		}
 
@@ -515,7 +536,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					<?php settings_fields( 'flux_player_group' ); ?>
 					<h2><?php esc_html_e( 'Playlist', 'flux-player' ); ?></h2>
 					<table class="widefat striped" role="presentation" style="max-width:900px">
-						<tbody data-fxp-list data-label-choose="<?php esc_attr_e( 'Choose audio files', 'flux-player' ); ?>" data-label-use="<?php esc_attr_e( 'Use these files', 'flux-player' ); ?>">
+						<tbody data-fxp-list data-max="<?php echo esc_attr( (string) FLUXPLAYER_MAX_TRACKS ); ?>" data-label-max="<?php esc_attr_e( 'A playlist can hold at most this many tracks.', 'flux-player' ); ?>" data-label-choose="<?php esc_attr_e( 'Choose audio files', 'flux-player' ); ?>" data-label-use="<?php esc_attr_e( 'Use these files', 'flux-player' ); ?>">
 							<?php
 							foreach ( $o['tracks'] as $i => $t ) {
 								$this->track_row( $i, $t );
@@ -540,7 +561,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 							<th scope="row"><?php esc_html_e( 'Autoplay', 'flux-player' ); ?></th>
 							<td>
 								<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[autoplay]" value="1" <?php checked( $o['autoplay'], 1 ); ?>> <?php esc_html_e( 'Start the music when a visitor arrives', 'flux-player' ); ?></label>
-								<p class="description"><?php esc_html_e( 'Browsers do not allow sound before a visitor interacts with the page. The player then starts muted and turns the sound on at the first mouse move, scroll, tap or key press.', 'flux-player' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Browsers do not allow sound before a visitor interacts with the page. The player then starts muted (or waits) and turns the sound on at the first click, tap or key press; a mouse move or scroll is tried too, but the browser decides. A visitor who pauses the music keeps it paused on the next pages.', 'flux-player' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -558,14 +579,15 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Site-wide bar', 'flux-player' ); ?></th>
 							<td>
-								<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[bar]" value="1" <?php checked( $o['bar'], 1 ); ?>> <?php esc_html_e( 'Show a player bar fixed to the bottom of every page', 'flux-player' ); ?></label>
+								<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[bar]" value="1" <?php checked( $o['bar'], 1 ); ?>> <?php esc_html_e( 'Show a player bar fixed to the bottom of every page', 'flux-player' ); ?></label><br>
+								<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[bar_space]" value="1" <?php checked( $o['bar_space'], 1 ); ?>> <?php esc_html_e( 'Leave room for the bar at the bottom of the page, so the last content is not covered', 'flux-player' ); ?></label>
 							</td>
 						</tr>
 					</table>
 					<?php submit_button(); ?>
 				</form>
 				<h2><?php esc_html_e( 'Keeping the music playing between pages', 'flux-player' ); ?></h2>
-				<p><?php esc_html_e( 'On themes that load pages with AJAX (Salient with page transitions, for example) the music never breaks while visitors browse. On themes that reload the whole page there is a short gap between pages, and the music resumes at the same spot.', 'flux-player' ); ?></p>
+				<p><?php esc_html_e( 'On themes that load pages with AJAX (Salient with page transitions, for example) the music never breaks while visitors browse. On themes that reload the whole page there is a short gap between pages, and the music resumes at the same track and position (the browser may need a click before the sound comes back).', 'flux-player' ); ?></p>
 				<?php flux_family_render_card( 'Flux Player' ); ?>
 			</div>
 			<?php

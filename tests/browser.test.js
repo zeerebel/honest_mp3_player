@@ -44,6 +44,7 @@ async function open(q, opts) {
 		if (m.type() === "error" && !/Failed to load resource/.test(m.text())) { page.errors.push("console: " + m.text()); }
 	});
 	if (opts.init) { await page.addInitScript(opts.init); }
+	if (opts.before) { await opts.before(page); }
 	var qs = Object.keys(q || {}).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(q[k]); }).join("&");
 	await page.goto(BASE + "/page" + (qs ? "?" + qs : ""), { waitUntil: "load" });
 	page.url0 = BASE + "/page" + (qs ? "?" + qs : "");
@@ -90,7 +91,7 @@ test("engine script missing: the controller leaves the player hidden and touches
 	var page = await open({ noengine: "1" });
 	await sleep(300);
 	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp-root]')).display"), "none");
-	eq(await page.evaluate("document.querySelector('[data-fxp-root]').hasAttribute('data-fxp-bound')"), false);
+	eq(await page.evaluate("document.querySelector('[data-fxp-root]').hasAttribute('data-fxp-ready')"), false);
 	await page.done();
 });
 
@@ -176,7 +177,7 @@ test("AJAX page swap: the same Audio object keeps playing, the new player binds,
 		var before = await audio(page, "a.currentTime");
 		await page.evaluate(function (html) {
 			document.getElementById("content").innerHTML = html + "<p>page " + Math.random() + "</p>";
-		}, markup.replace(/ data-fxp-bound=""/, "").replace(/ data-fxp-ready=""/, ""));
+		}, markup.replace(/ data-fxp-ready=""/, ""));
 		ok(await ready(page), "swap " + i + ": the new player is bound");
 		ok(await until(page, "document.querySelectorAll('[data-fxp-root]').length === 1"), "one player");
 		var after = await audio(page, "a.currentTime");
@@ -230,26 +231,25 @@ test("autoplay fully blocked (Chromium default for an Audio object, like Safari)
 	ok(await until(page, "window.FluxPlayer.audio && window.FluxPlayer.autoMuted === true", 5000), "muted fallback was tried");
 	eq(await audio(page, "a.paused"), true, "still blocked before any interaction");
 	eq(await page.evaluate("document.querySelector('[data-fxp=vol-pct]').textContent !== '0'"), true, "the auto-mute does not show as 'volume 0'");
-	await page.mouse.move(300, 300);
-	await page.mouse.move(320, 320);
-	ok(await until(page, "window.FluxPlayer.audio.muted === false && !window.FluxPlayer.audio.paused", 5000), "playing with sound after the first move");
+	for (var m = 0; m < 6 && (await audio(page, "a.paused")); m++) { await page.mouse.move(300 + m * 20, 300 + m * 10); await sleep(300); }   // a visitor keeps moving the mouse
+	ok(await until(page, "window.FluxPlayer.audio.muted === false && !window.FluxPlayer.audio.paused", 5000), "playing with sound after the first moves");
 	eq(await page.evaluate("window.FluxPlayer.autoMuted"), false);
 	ok(await until(page, "window.FluxPlayer.started === true"), "audible playback reached");
 	await page.done();
 });
 
-test("autoplay with sound refused but muted allowed: plays muted, the first interaction turns the sound on", async function () {
-	var guard = "(function(){var p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(!this.muted){return Promise.reject(new DOMException('blocked','NotAllowedError'));}return p.call(this);};})();";
-	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: guard });
+test("autoplay with sound refused but muted allowed: plays muted, the first click turns the sound on", async function () {
+	// Same browser rules as real Chrome: unmuted play needs a click or key; unmuting without one pauses the audio.
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: CHROME_RULES });
 	ok(await ready(page));
-	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused", 5000), "running muted");
-	eq(await audio(page, "a.muted"), true);
-	eq(await page.evaluate("window.FluxPlayer.autoMuted"), true);
+	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused && window.FluxPlayer.audio.muted", 5000), "running muted");
+	await sleep(700);   // a replayed mouse move from an earlier page may try to unmute: it must end up muted and playing again
+	ok(await until(page, "window.FluxPlayer.audio.muted && !window.FluxPlayer.audio.paused", 3000), "still playing muted");
+	eq(await page.evaluate("window.FluxPlayer.autoMuted"), true, "waiting for a real click");
 	eq(await page.evaluate("window.FluxPlayer.started"), false, "not audible yet");
-	await page.mouse.move(300, 300);
-	await page.mouse.move(320, 320);
-	ok(await until(page, "window.FluxPlayer.audio.muted === false && window.FluxPlayer.started === true"), "sound on at the first move");
-	eq(await audio(page, "a.paused"), false, "never interrupted");
+	await page.mouse.click(500, 500);
+	ok(await until(page, "window.FluxPlayer.audio.muted === false && window.FluxPlayer.started === true", 3000), "sound on after the click");
+	eq(await audio(page, "a.paused"), false, "playing");
 	await page.done();
 });
 
@@ -294,10 +294,11 @@ test("volume: keyboard and popover set the volume, it is saved, auto-mute is cle
 	await page.keyboard.press("ArrowUp");
 	near(await audio(page, "a.volume"), 0.6, 0.001, "two steps of 5");
 	eq(await page.evaluate("sessionStorage.getItem('fxp-volume')"), "0.6");
-	eq(await page.getAttribute("[data-fxp='vol-scrubber']", "aria-valuenow"), "60");
+	ok(await until(page, "document.querySelector('[data-fxp=vol-scrubber]').getAttribute('aria-valuenow') === '60'"), "the slider shows 60");
 	await page.keyboard.press("Escape");
 	ok(await until(page, "!document.querySelector('[data-fxp=vol-pop]').classList.contains('is-open')"), "Escape closes it");
 	await page.click("[data-fxp='vol-btn']");
+	await sleep(400);   // let the popover finish its opening animation before measuring it
 	var box = await page.locator("[data-fxp='vol-track']").boundingBox();
 	await page.mouse.click(box.x + 2, box.y + box.height * 0.2);   // near the top: loud
 	ok((await audio(page, "a.volume")) > 0.7, "clicking the slider sets the volume");
@@ -344,7 +345,7 @@ test("two players on one page stay in step, and a removed player lets go of the 
 	var page = await open({});
 	ok(await ready(page));
 	var markup = await page.evaluate("document.querySelector('[data-fxp-root]').outerHTML");
-	await page.evaluate(function (m) { document.getElementById("content").insertAdjacentHTML("beforeend", m); }, markup.replace(/ data-fxp-bound=""/, "").replace(/ data-fxp-ready=""/, ""));
+	await page.evaluate(function (m) { document.getElementById("content").insertAdjacentHTML("beforeend", m); }, markup.replace(/ data-fxp-ready=""/, ""));
 	ok(await until(page, "document.querySelectorAll('[data-fxp-root][data-fxp-ready]').length === 2"), "second player bound");
 	await page.locator("[data-fxp='play']").nth(1).click();
 	ok(await until(page, "Array.prototype.every.call(document.querySelectorAll('[data-fxp=play]'), function(b){return b.getAttribute('aria-label')==='Pause'})"), "both show Pause");
@@ -401,7 +402,7 @@ test("a track that cannot be loaded: the player shows the error state, no script
 	ok(await until(page, "document.querySelector('[data-fxp-root]').getAttribute('data-fxp-state') === 'error'", 5000), "error state");
 	await page.click("[data-fxp='next']");
 	ok(await until(page, "window.FluxPlayer.index === 1 && !window.FluxPlayer.audio.paused && !window.FluxPlayer.error", 5000), "the next track plays");
-	eq(await page.getAttribute("[data-fxp-root]", "data-fxp-state"), "ready" === "x" ? "" : await page.getAttribute("[data-fxp-root]", "data-fxp-state"));
+	eq(await page.getAttribute("[data-fxp-root]", "data-fxp-state"), "ready", "the error look is gone once the next track works");
 	await page.done();
 });
 
@@ -410,6 +411,247 @@ test("storage blocked (private mode): playback still works", async function () {
 	ok(await ready(page));
 	await page.click("[data-fxp='play']");
 	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused"), "plays without storage");
+	await page.done();
+});
+
+
+/* ---------------- 1.0.1: outside audit (FP-nn), each reproduced first ---------------- */
+var CHROME_RULES = "(function(){window.__act=false;['pointerdown','mousedown','keydown','touchend','click'].forEach(function(t){addEventListener(t,function(){window.__act=true;},true);});" +
+	"var d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'muted');" +
+	"Object.defineProperty(HTMLMediaElement.prototype,'muted',{get:d.get,configurable:true,set:function(v){var was=d.get.call(this);d.set.call(this,v);if(was&&!v&&!window.__act&&!this.paused){var el=this;setTimeout(function(){if(!window.__act){el.pause();}},30);}}});" +
+	"var p=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(!this.muted&&!window.__act){return Promise.reject(new DOMException('blocked','NotAllowedError'));}return p.call(this);};})();";
+
+test("FP-01: a pause by the visitor survives a reload, even with autoplay on", async function () {
+	var page = await open({ cfg: cfg({ autoplay: 1 }) });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.started === true", 5000));
+	await page.click("[data-fxp='play']");   // pause
+	ok(await until(page, "window.FluxPlayer.audio.paused"));
+	await page.reload({ waitUntil: "load" });
+	ok(await ready(page));
+	await sleep(900);
+	eq(await audio(page, "a.paused"), true, "still paused after the reload");
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "!window.FluxPlayer.audio.paused"), "and it plays again on request");
+	await page.done();
+});
+
+test("FP-01: leaving a page before the browser allowed any sound does not count as a pause", async function () {
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { policy: "blocked" });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.autoMuted === true", 5000));
+	await page.reload({ waitUntil: "load" });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.autoMuted === true || (window.FluxPlayer.audio && !window.FluxPlayer.audio.paused)", 5000), "autoplay is attempted again on the next page");
+	await page.done();
+});
+
+test("FP-02: music the visitor started keeps going on a page that has no player (autoplay off)", async function () {
+	var seed = "sessionStorage.setItem('fxp-src','" + PORT_URL("a") + "');sessionStorage.setItem('fxp-playing','1');sessionStorage.setItem('fxp-pos','2');";
+	var page = await open({ sc: "0" }, { init: seed });
+	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused", 5000), "resumed without any player on the page");
+	ok(await until(page, "window.FluxPlayer.audio.currentTime >= 2", 4000), "at the saved position");
+	await page.done();
+});
+
+test("FP-03: a stale play() rejection cannot mute or restart a newer choice", async function () {
+	var stub = "(function(){var p=HTMLMediaElement.prototype.play,n=0;HTMLMediaElement.prototype.play=function(){n++;if(n===1){return new Promise(function(_,rej){setTimeout(function(){rej(new DOMException('interrupted','AbortError'));},500);});}return p.call(this);};})();";
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: stub });
+	ok(await ready(page));
+	await page.click("[data-fxp='next']");
+	ok(await until(page, "window.FluxPlayer.index === 1 && !window.FluxPlayer.audio.paused", 4000), "track 2 is playing");
+	await sleep(900);   // the stale rejection arrives now
+	eq(await audio(page, "a.muted"), false, "not muted by the old request");
+	eq(await page.evaluate("window.FluxPlayer.autoMuted"), false);
+	eq(await audio(page, "a.paused"), false);
+	await page.done();
+});
+
+test("FP-04: a saved position is only applied to the track it was saved for", async function () {
+	// Switch to track 2 the moment the engine announces track 1, i.e. before track 1's metadata has arrived.
+	var seed = "sessionStorage.setItem('fxp-src','" + PORT_URL("a") + "');sessionStorage.setItem('fxp-pos','8');" +
+		"window.addEventListener('fluxplayer:track',function h(){window.removeEventListener('fluxplayer:track',h);window.FluxPlayer.goTo(1,false);});";
+	var page = await open({}, { init: seed });
+	ok(await ready(page));
+	await sleep(1200);
+	eq(await page.evaluate("window.FluxPlayer.index"), 1);
+	ok((await audio(page, "a.currentTime")) < 1, "track 2 starts at the beginning (got " + (await audio(page, "a.currentTime")) + ")");
+	await page.done();
+});
+
+test("FP-05/06: a mouse move alone does not break muted autoplay; a real click turns the sound on", async function () {
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: CHROME_RULES });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused && window.FluxPlayer.audio.muted", 5000), "playing muted");
+	await page.mouse.move(300, 300);
+	await page.mouse.move(340, 320);
+	await sleep(900);
+	eq(await audio(page, "a.paused"), false, "still playing after a hover (the browser would pause an unmute without a click)");
+	eq(await page.evaluate("window.FluxPlayer.autoMuted"), true, "still waiting for a real interaction");
+	await page.mouse.click(500, 500);
+	ok(await until(page, "window.FluxPlayer.audio.muted === false && !window.FluxPlayer.audio.paused", 4000), "sound on after the click");
+	ok(await until(page, "window.FluxPlayer.started === true", 3000), "audible playback confirmed");
+	await page.done();
+});
+
+test("FP-05: pausing through the engine cancels waiting autoplay for good", async function () {
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: CHROME_RULES });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.audio && !window.FluxPlayer.audio.paused", 5000));
+	await page.evaluate("window.FluxPlayer.pause()");
+	await page.mouse.move(100, 100);
+	await page.mouse.click(120, 120);
+	await sleep(600);
+	eq(await audio(page, "a.paused"), true, "no gesture restarts it");
+	eq(await page.evaluate("sessionStorage.getItem('fxp-playing')"), "0");
+	await page.done();
+});
+
+test("FP-07: a player that was removed and put back (or cloned) is bound again", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.evaluate(function () { window.__p = document.querySelector("[data-fxp-root]"); window.__p.remove(); });
+	await sleep(250);
+	await page.evaluate(function () { document.getElementById("content").appendChild(window.__p); });
+	ok(await ready(page), "bound again after re-insertion");
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "!window.FluxPlayer.audio.paused"), "its play button works");
+	await page.evaluate(function () { document.getElementById("content").appendChild(document.querySelector("[data-fxp-root]").cloneNode(true)); });
+	ok(await until(page, "document.querySelectorAll('[data-fxp-root][data-fxp-ready]').length === 2"), "a clone is bound too");
+	await page.locator("[data-fxp='play']").nth(1).click();
+	ok(await until(page, "window.FluxPlayer.audio.paused"), "and the clone's button works");
+	await page.done();
+});
+
+test("FP-08: markup that is incomplete is rejected without leaving listeners behind", async function () {
+	var page = await open({}, { init: COUNT_LISTENERS });
+	ok(await ready(page));
+	var base = await page.evaluate("JSON.stringify(window.__net)");
+	await page.evaluate(function () {
+		var c = document.querySelector("[data-fxp-root]").cloneNode(true);
+		c.removeAttribute("data-fxp-ready"); c.removeAttribute("data-fxp-bound");
+		c.id = "broken";
+		var h = c.querySelector("[data-fxp='vol-handle']");   // the last element the controller needs
+		h.parentNode.removeChild(h);
+		document.getElementById("content").appendChild(c);
+	});
+	await sleep(500);
+	eq(await page.evaluate("document.getElementById('broken').hasAttribute('data-fxp-ready')"), false, "not shown");
+	eq(await page.evaluate("JSON.stringify(window.__net)"), base, "no audio listeners were added");
+	await page.done();
+});
+
+test("FP-09: an endless stream cannot be seeked into an exception", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.evaluate("Object.defineProperty(window.FluxPlayer.audio,'duration',{get:function(){return Infinity;},configurable:true})");
+	var box = await page.locator("[data-fxp='track']").boundingBox();
+	await page.mouse.click(box.x + box.width * 0.5, box.y + 1);
+	await page.focus("[data-fxp='scrubber']");
+	await page.keyboard.press("End");
+	await page.keyboard.press("ArrowRight");
+	await sleep(200);
+	ok(await audio(page, "isFinite(a.currentTime)"), "currentTime is still a number");
+	await page.done();   // fails on any uncaught error
+});
+
+test("FP-10/18: the closed volume slider is not reachable by keyboard; Escape returns focus to the button; Home and End work", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp=vol-scrubber]')).visibility"), "hidden", "closed: hidden from focus and from assistive technology");
+	await page.click("[data-fxp='vol-btn']");
+	ok(await until(page, "getComputedStyle(document.querySelector('[data-fxp=vol-scrubber]')).visibility === 'visible'"), "open: visible");
+	await page.focus("[data-fxp='vol-scrubber']");
+	await page.keyboard.press("Home");
+	eq(await audio(page, "a.muted"), true, "Home = 0");
+	await page.keyboard.press("End");
+	near(await audio(page, "a.volume"), 1, 0.001, "End = 100");
+	await page.keyboard.press("Escape");
+	ok(await until(page, "document.activeElement && document.activeElement.getAttribute('data-fxp') === 'vol-btn'"), "focus is back on the volume button");
+	await page.done();
+});
+
+test("FP-11: unrelated page changes do not make the controller rescan the page", async function () {
+	var count = "(function(){window.__scans=0;var q=Document.prototype.querySelectorAll;Document.prototype.querySelectorAll=function(s){if(typeof s==='string'&&s.indexOf('data-fxp-root')>-1){window.__scans++;}return q.apply(this,arguments);};})();";
+	var page = await open({}, { init: count });
+	ok(await ready(page));
+	await sleep(300);
+	var before = await page.evaluate("window.__scans");
+	await page.evaluate(function () {
+		var w = document.createElement("div"); w.id = "busy"; document.body.appendChild(w);
+		var n = 0; window.__busy = setInterval(function () { w.textContent = String(++n); w.appendChild(document.createElement("i")); }, 16);
+	});
+	await sleep(1200);
+	var scans = (await page.evaluate("window.__scans")) - before;
+	ok(scans <= 3, "scans caused by an unrelated animating widget: " + scans);
+	await page.done();
+});
+
+test("FP-12: a drag belongs to the pointer that started it", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "window.FluxPlayer.audio.currentTime > 0.3", 4000));
+	var res = await page.evaluate(function () {
+		var sc = document.querySelector("[data-fxp=scrubber]"), tr = document.querySelector("[data-fxp=track]").getBoundingClientRect(), a = window.FluxPlayer.audio;
+		function ev(type, id, x, target) { (target || document).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: "touch", clientX: x, clientY: tr.top + 1, isPrimary: id === 1 })); }
+		ev("pointerdown", 1, tr.left + tr.width * 0.25, sc);
+		var t1 = a.currentTime;
+		ev("pointermove", 2, tr.left + tr.width * 0.9);   // another finger
+		var t2 = a.currentTime;
+		ev("pointerup", 2, tr.left + tr.width * 0.9);      // another finger lifts
+		ev("pointermove", 1, tr.left + tr.width * 0.5);   // the first finger keeps dragging
+		var t3 = a.currentTime;
+		ev("pointerup", 1, tr.left + tr.width * 0.5);
+		return { t1: t1, t2: t2, t3: t3, dur: a.duration };
+	});
+	near(res.t1, res.dur * 0.25, 1.5, "first finger seeks to 25%");
+	near(res.t2, res.t1, 1.5, "a second pointer does not move the seek");
+	near(res.t3, res.dur * 0.5, 1.5, "the first pointer still controls the drag after the second lifted");
+	await page.done();
+});
+
+test("FP-13: the controller never writes to the audio element; every command goes through the engine", async function () {
+	var src = require("fs").readFileSync(require("path").join(__dirname, "..", "assets", "js", "flux-player-controller.js"), "utf8");
+	ok(!/audio\.(currentTime|volume|muted)\s*=[^=]/.test(src), "no direct assignment of currentTime, volume or muted");
+	ok(!/audio\.(play|pause)\(/.test(src), "no direct play() or pause()");
+	ok(!/engine\.(autoMuted|started)\s*=[^=]/.test(src), "no writes to the engine's flags");
+	ok(!/sessionStorage\.setItem/.test(src), "no storage writes");
+});
+
+test("FP-14: a malformed saved volume is ignored", async function () {
+	var page = await open({ cfg: cfg({ volume: 30 }) }, { init: "sessionStorage.setItem('fxp-volume','0.5garbage');" });
+	ok(await ready(page));
+	near(await audio(page, "a.volume"), 0.3, 0.001, "falls back to the configured default");
+	await page.done();
+});
+
+test("FP-19: the bar leaves room at the bottom of the page so the last controls stay reachable", async function () {
+	var page = await open({ cfg: cfg({ bar: 1, bar_space: 1 }), sc: "0", body: '<main style="padding:20px"><div style="height:1500px"></div><button id="last" style="display:block">Accept terms</button></main>' });
+	ok(await ready(page));
+	await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+	await sleep(400);
+	var g = await page.evaluate(function () { var b = document.getElementById("last").getBoundingClientRect(), bar = document.querySelector(".fxp-bar").getBoundingClientRect(); return { lastBottom: b.bottom, barTop: bar.top }; });
+	ok(g.lastBottom <= g.barTop + 0.5, "the last control ends above the bar (" + Math.round(g.lastBottom) + " <= " + Math.round(g.barTop) + ")");
+	await page.done();
+});
+
+test("FP-21: saving the position is throttled", async function () {
+	var count = "(function(){window.__w=0;var s=Storage.prototype.setItem;Storage.prototype.setItem=function(){window.__w++;return s.apply(this,arguments);};})();";
+	var page = await open({}, { init: count });
+	ok(await ready(page));
+	await page.click("[data-fxp='play']");
+	await sleep(300);
+	var before = await page.evaluate("window.__w");
+	await sleep(3000);
+	var writes = (await page.evaluate("window.__w")) - before;
+	ok(writes <= 5, "storage writes in 3 s of playback: " + writes);
+	await page.done();
+});
+
+test("FP-23: with the stylesheet and the scripts both missing, the player markup stays hidden", async function () {
+	var page = await open({ nocss: "1", nojs: "1" });
+	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp-root]')).display"), "none");
 	await page.done();
 });
 
