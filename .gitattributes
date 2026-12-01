@@ -1,0 +1,14 @@
+# Files excluded from the built plugin zip (build.sh uses `git archive`).
+/.gitattributes  export-ignore
+/.gitignore      export-ignore
+/HANDOFF.md      export-ignore
+/CHANGELOG.md    export-ignore
+/README.md       export-ignore
+/build.sh        export-ignore
+/tests           export-ignore
+/legacy          export-ignore
+/CLAUDE.md       export-ignore
+/FAMILY.md       export-ignore
+/DEBUGGING.md    export-ignore
+/.github         export-ignore
+/downloads       export-ignore

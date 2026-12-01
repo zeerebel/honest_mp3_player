@@ -1,0 +1,223 @@
+/*
+ * Flux Player. The player UI is hidden until flux-player-controller.js has bound it to a running engine
+ * (it sets data-fxp-ready), so without JavaScript nothing dead is shown. Colours come from the CSS variables
+ * below; --fxp-accent and --fxp-glow are set inline from the plugin settings.
+ */
+.fxp-root {
+	--fxp-accent: #e03030;
+	--fxp-glow: rgba(224, 48, 48, 0.55);
+	--fxp-text: rgba(255, 255, 255, 0.95);
+	--fxp-subtext: rgba(255, 255, 255, 0.6);
+	--fxp-track: rgba(255, 255, 255, 0.22);
+	--fxp-fill: rgba(255, 255, 255, 0.85);
+
+	display: none;
+	box-sizing: border-box;
+	max-width: 480px;
+	margin: 0 auto;
+	border-radius: 20px;
+	font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.fxp-root[data-fxp-ready] { display: block; }
+.fxp-root *, .fxp-root *::before, .fxp-root *::after { box-sizing: border-box; }
+
+.fxp-body { padding: 32px 28px 26px; }
+.fxp-info { text-align: center; margin-bottom: 24px; }
+.fxp-root .fxp-title {
+	margin: 0 0 5px;
+	padding: 0;
+	color: var(--fxp-text);
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 1.3;
+	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+.fxp-root .fxp-artist {
+	margin: 0;
+	padding: 0;
+	color: var(--fxp-subtext);
+	font-size: 12px;
+	letter-spacing: 0.12em;
+	line-height: 1.3;
+	text-transform: uppercase;
+	text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.fxp-root .fxp-artist:empty { display: none; }
+
+.fxp-controls { display: flex; align-items: center; justify-content: center; gap: 44px; margin-bottom: 24px; }
+
+/* Buttons: reset what a theme's global button rules add (Salient styles body[data-form-style] button). */
+.fxp-root button.fxp-btn,
+.fxp-root button.fxp-vol-btn {
+	-webkit-appearance: none;
+	appearance: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	height: auto;
+	min-width: 0;
+	min-height: 0;
+	margin: 0;
+	padding: 6px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: rgba(255, 255, 255, 0.88);
+	font: inherit;
+	line-height: 1;
+	text-transform: none;
+	letter-spacing: normal;
+	cursor: pointer;
+	outline-offset: 2px;
+	-webkit-tap-highlight-color: transparent;
+	filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.45));
+	transition: color 0.15s ease, transform 0.15s ease;
+}
+.fxp-root button.fxp-btn:hover,
+.fxp-root button.fxp-btn:focus-visible { background: none; color: #fff; transform: scale(1.12); }
+.fxp-root button.fxp-vol-btn { padding: 4px; color: rgba(255, 255, 255, 0.8); }
+.fxp-root button.fxp-vol-btn:hover,
+.fxp-root button.fxp-vol-btn:focus-visible,
+.fxp-root button.fxp-vol-btn.is-open { background: none; color: #fff; transform: scale(1.1); }
+.fxp-root button svg { display: block; fill: currentColor; }
+.fxp-root .fxp-btn-prev svg, .fxp-root .fxp-btn-next svg { width: 22px; height: 22px; }
+.fxp-root .fxp-btn-play svg { width: 30px; height: 30px; }
+.fxp-root .fxp-vol-btn svg { width: 20px; height: 20px; }
+
+.fxp-cur,
+.fxp-time {
+	color: var(--fxp-subtext);
+	font-size: 12px;
+	letter-spacing: 0.05em;
+	font-variant-numeric: tabular-nums;
+	text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.fxp-cur { min-width: 36px; text-align: left; }
+
+.fxp-scrubber {
+	position: relative;
+	display: flex;
+	align-items: center;
+	height: 24px;
+	margin-bottom: 10px;
+	cursor: pointer;
+	touch-action: none;
+	direction: ltr;   /* a timeline always runs left to right */
+	-webkit-tap-highlight-color: transparent;
+}
+.fxp-scrubber:focus-visible, .fxp-vol-scrubber:focus-visible { outline: 2px solid var(--fxp-accent); outline-offset: 2px; }
+.fxp-track { position: relative; width: 100%; height: 2px; border-radius: 2px; background: var(--fxp-track); }
+.fxp-fill { position: absolute; top: 0; left: 0; width: 0; height: 100%; border-radius: 2px; background: var(--fxp-fill); pointer-events: none; }
+.fxp-handle {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	background: var(--fxp-accent);
+	box-shadow: 0 0 8px var(--fxp-glow);
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+}
+
+.fxp-time { display: flex; align-items: center; justify-content: flex-end; }
+.fxp-time-right { display: flex; align-items: center; gap: 12px; }
+.fxp-vol-wrap { position: relative; display: flex; align-items: center; }
+
+.fxp-vol-pop {
+	position: absolute;
+	bottom: calc(100% + 12px);
+	left: 50%;
+	z-index: 10;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 16px 0 14px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 14px;
+	background: rgba(0, 0, 0, 0.5);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+	opacity: 0;
+	pointer-events: none;
+	transform: translateX(-50%) translateY(8px) scale(0.92);
+	transform-origin: bottom center;
+	transition: opacity 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fxp-vol-pop.is-open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }
+.fxp-vol-pop::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	border: 6px solid transparent;
+	border-top-color: rgba(0, 0, 0, 0.5);
+	transform: translateX(-50%);
+}
+.fxp-vol-pct { min-width: 30px; color: var(--fxp-subtext); font-size: 11px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-align: center; }
+.fxp-vol-scrubber { position: relative; display: flex; justify-content: center; width: 22px; height: 110px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.fxp-vol-track { position: relative; width: 4px; height: 100%; border-radius: 4px; background: var(--fxp-track); }
+.fxp-vol-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 80%; border-radius: 4px; background: var(--fxp-fill); pointer-events: none; }
+.fxp-vol-handle {
+	position: absolute;
+	bottom: 80%;
+	left: 50%;
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	background: var(--fxp-accent);
+	box-shadow: 0 0 8px var(--fxp-glow);
+	transform: translate(-50%, 50%);
+	pointer-events: none;
+}
+
+/* The track could not be loaded: dim the player, the visitor can still try the next track. */
+.fxp-root[data-fxp-state="error"] .fxp-title,
+.fxp-root[data-fxp-state="error"] .fxp-track { opacity: 0.5; }
+
+/* Site-wide bar fixed to the bottom of the viewport. Below the WordPress admin bar (99999) and the
+   Flux Scroll Progress bar (99998). */
+.fxp-root.fxp-bar {
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 99200;
+	max-width: none;
+	margin: 0;
+	border-radius: 0;
+	background: rgba(12, 12, 14, 0.78);
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+	padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.fxp-root.fxp-bar[data-fxp-ready] { display: block; }
+.fxp-bar .fxp-body { display: flex; align-items: center; gap: 22px; padding: 10px 18px; }
+.fxp-bar .fxp-info { flex: 0 1 220px; min-width: 0; margin: 0; text-align: left; }
+.fxp-bar .fxp-title, .fxp-bar .fxp-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fxp-bar .fxp-controls { flex: 0 0 auto; gap: 16px; margin: 0; }
+.fxp-bar .fxp-scrubber { flex: 1 1 auto; min-width: 60px; margin: 0; }
+.fxp-bar .fxp-time { flex: 0 0 auto; }
+.fxp-bar .fxp-vol-pop { bottom: calc(100% + 18px); }
+@media (max-width: 600px) {
+	.fxp-bar .fxp-body { gap: 10px; padding: 8px 12px; }
+	.fxp-bar .fxp-info { flex-basis: 90px; }
+	.fxp-bar .fxp-cur, .fxp-bar .fxp-btn-prev { display: none; }
+	.fxp-bar .fxp-controls { gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fxp-root button.fxp-btn, .fxp-root button.fxp-vol-btn, .fxp-vol-pop { transition: none; }
+}
+
+@media print {
+	.fxp-root { display: none !important; }
+}
