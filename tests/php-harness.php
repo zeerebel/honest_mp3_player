@@ -142,7 +142,7 @@ check( 'shortcode registered', isset( $GLOBALS['t_shortcodes']['flux_player'] ) 
 check( 'shortcode: enqueues the controller and the stylesheet', in_array( 'script:flux-player-controller', $GLOBALS['t_enqueued'], true ) && in_array( 'style:flux-player', $GLOBALS['t_enqueued'], true ) );
 check( 'shortcode: markup has the root, the first title (made from the file name) and the artist', false !== strpos( $html, 'data-fxp-root' ) && false !== strpos( $html, '8D Music Bad Habits' ) && false !== strpos( $html, 'Someone' ), $html );
 check( 'shortcode: extra class is sanitised, no attribute breakout', false !== strpos( $html, 'my-class badclassx' ) && false === strpos( $html, 'bad"class' ) );
-check( 'shortcode: accent colour lands in the inline style variables', false !== strpos( $html, '--fxp-accent:#00aa66' ) && false !== strpos( $html, 'rgba(0,170,102,0.55)' ) );
+check( 'shortcode: accent colour lands in the inline style variables', false !== strpos( $html, '--fxp-accent:#00aa66' ) );
 $GLOBALS['t_options']['flux_player_options']['tracks'][0]['title'] = 'T <script>alert(1)</script> & "q"';
 $esc = $fx->shortcode( array() );
 check( 'shortcode: title is escaped (quotes and ampersands cannot break out of the markup)', false === strpos( $esc, '<script>alert' ) && false !== strpos( $esc, '&amp;' ) && false !== strpos( $esc, '&quot;q&quot;' ), $esc );
@@ -231,6 +231,31 @@ $fx->register_assets();
 check( 'WordPress 6.3 and later: footer + defer strategy', is_array( $GLOBALS['t_script_args']['flux-player-engine'] ) && 'defer' === $GLOBALS['t_script_args']['flux-player-engine']['strategy'] );
 $docs = $readme . file_get_contents( $root . '/README.md' );
 check( 'FP-22: the docs do not claim "no outside requests" or that only the position is stored', ! preg_match( '/does not talk to any outside service|nothing .* except the playback position/i', $docs ) && false !== stripos( $docs, 'configured URLs' ) );
+
+// ---- 1.1.1: second outside audit (FQ-nn) ----------------------------------------------------------------
+$GLOBALS['t_options']['flux_player_options'] = $saved;
+check( 'FQ-09: a 3-digit accent colour is expanded to 6 digits so the colour input keeps it', '#ff4433' === $fx->sanitize( array( 'accent' => '#f43' ) )['accent'] && '#FF4B33' === $fx->sanitize( array( 'accent' => '#FF4B33' ) )['accent'] );
+$bad = $fx->sanitize( array( 'tracks' => array( array( 'url' => 'https://?track=1' ), array( 'url' => 'http://' ), array( 'url' => 'https://ok.test/a.mp3' ) ) ) );
+check( 'FQ-27: an address without a host is dropped', 1 === count( $bad['tracks'] ) && 'https://ok.test/a.mp3' === $bad['tracks'][0]['url'], json_encode( $bad['tracks'] ) );
+$GLOBALS['t_flags']['ssl'] = true;
+$GLOBALS['t_settings_errors'] = array();
+$fx->sanitize( array( 'tracks' => array( array( 'url' => 'http://insecure.test/a.mp3' ), array( 'url' => 'https://ok.test/b.mp3' ) ) ) );
+check( 'FQ-25: an http track on an https site gives the owner a warning', 1 === count( $GLOBALS['t_settings_errors'] ) && 'warning' === $GLOBALS['t_settings_errors'][0][3] && false !== stripos( $GLOBALS['t_settings_errors'][0][2], 'https' ), json_encode( $GLOBALS['t_settings_errors'] ) );
+$GLOBALS['t_flags']['ssl'] = false;
+$GLOBALS['t_settings_errors'] = array();
+$fx->sanitize( array( 'tracks' => array( array( 'url' => 'http://insecure.test/a.mp3' ) ) ) );
+check( 'FQ-25: no warning on an http site', array() === $GLOBALS['t_settings_errors'] );
+$GLOBALS['t_translations'] = array();
+$fx->register_block();
+check( 'FQ-26: the block script gets its translations registered', 'flux-player' === ( $GLOBALS['t_translations']['flux-player-block'] ?? '' ) );
+check( 'FQ-28: the unused glow variable is gone from the markup', false === strpos( $fx->shortcode( array() ), '--fxp-glow' ) );
+$GLOBALS['t_flags']['admin'] = true;
+ob_start();
+$fx->render_settings_page();
+$page2 = ob_get_clean();
+check( 'FQ-08: the file address field is a text field, so a relative path can be typed (the server makes it absolute)', false === strpos( $page2, 'type="url"' ) && false !== strpos( $page2, 'inputmode="url"' ) );
+check( 'FQ-07: every playlist input has a label that points at it (ids and for are generated per row)', 3 === preg_match_all( '/<label class="screen-reader-text" for="fxp-[^"]*-url"/', $page2 ) && 3 === preg_match_all( '/<input[^>]*id="fxp-[^"]*-url"/', $page2 ) );
+$GLOBALS['t_flags']['admin'] = false;
 
 // ---- family kit -----------------------------------------------------------------------------------------
 global $flux_family_registry;

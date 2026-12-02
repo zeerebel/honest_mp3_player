@@ -1,5 +1,5 @@
 /*!
- * Flux Player engine 1.0.1 - ONE persistent Audio object on window, driven by the saved playlist.
+ * Flux Player engine 1.1.1 - ONE persistent Audio object on window, driven by the saved playlist.
  * GPL-2.0-or-later. Library-free ES5, no build step.
  *
  * The Audio object lives on `window` (not in the DOM). On themes that load pages with AJAX the window
@@ -27,7 +27,7 @@
 (function (root) {
 	"use strict";
 
-	var VERSION = "1.0.1";
+	var VERSION = "1.1.1";
 	var doc = root.document;
 	if (!doc) { return; }
 
@@ -35,7 +35,7 @@
 	if (root.FluxPlayer && root.FluxPlayer.__engine) { return; }
 
 	var SCRIPT = doc.currentScript || null;   // captured now: it is null later
-	var KEY_POS = "fxp-pos", KEY_VOL = "fxp-volume", KEY_PLAYING = "fxp-playing", KEY_SRC = "fxp-src";
+	var KEY_POS = "fxp-pos", KEY_VOL = "fxp-volume", KEY_PLAYING = "fxp-playing", KEY_SRC = "fxp-src", KEY_IDX = "fxp-idx";
 	// Events that can unlock sound in a browser, and events that are only worth a try.
 	var STRONG = { pointerdown: 1, mousedown: 1, touchend: 1, keydown: 1, click: 1 };
 	var GESTURES = ["pointerdown", "mousedown", "touchstart", "touchend", "keydown", "click", "wheel", "scroll", "mousemove"];
@@ -80,6 +80,8 @@
 	var userPaused = false;   // the visitor paused in this window: nothing restarts the music on its own
 	var unmuting = false;     // a gesture just turned the sound on: if the browser pauses now, it refused
 	var unmuteTimer = 0;
+	var unmuteTries = 0;
+	var unmuteFrom = 0;
 	var lastTry = 0;
 	var lastSave = 0;
 	var pendingSeek = null;
@@ -125,7 +127,12 @@
 	function saveAll() {
 		if (!a) { return; }
 		savePosition(true);
+		saveTrack();
+	}
+	// The address and the index: the same file can be in a playlist twice, the index says which entry.
+	function saveTrack() {
 		write(KEY_SRC, api.tracks[api.index] ? api.tracks[api.index].url : "");
+		write(KEY_IDX, String(api.index));
 	}
 
 	function setTrack(i) {
@@ -133,7 +140,7 @@
 		api.index = i;
 		api.error = false;
 		a.src = api.tracks[i].url;
-		write(KEY_SRC, api.tracks[i].url);
+		saveTrack();
 		fire("fluxplayer:track", { index: i, track: api.tracks[i] });
 	}
 
@@ -141,18 +148,22 @@
 	function play() {
 		if (!ensure()) { return; }
 		userPaused = false;
-		gen++;
-		write(KEY_PLAYING, "1");
+		var g = ++gen;
+		endUnmute();
 		// A direct request is a real gesture: it can turn the autoplay mute off.
 		if (a.muted && a.volume > 0 && api.autoMuted) { a.muted = false; api.autoMuted = false; }
+		// After a failed load the element has to be told to try again.
+		// The error look stays until playback really starts ('playing' clears it and tells the player).
+		if (api.error) { try { a.load(); } catch (e) { /* ignore */ } }
 		var p = a.play();
-		if (p && typeof p.then === "function") { p.then(function () { api.started = !a.muted; }, function () { /* refused: the state shows it */ }); }
+		if (p && typeof p.then === "function") { p.then(function () { if (g === gen) { api.started = !a.muted; } }, function () { /* refused: the state shows it */ }); }
 	}
 
 	function pause() {
 		if (!ensure()) { return; }
 		userPaused = true;
 		gen++;                      // any autoplay attempt still in flight is now obsolete
+		endUnmute();
 		write(KEY_PLAYING, "0");
 		offGestures();
 		a.pause();
@@ -180,11 +191,11 @@
 		var n = api.tracks.length;
 		i = ((i % n) + n) % n;
 		gen++;
+		endUnmute();                // a pause caused by changing the source is not a refused unmute
 		setTrack(i);
 		write(KEY_POS, "0");
 		if (playNow) {
 			userPaused = false;
-			write(KEY_PLAYING, "1");
 			swallow(a.play());
 		}
 	}
@@ -218,8 +229,9 @@
 	}
 
 	/* ---- Autoplay ------------------------------------------------------------------------------ */
-	function start() {
+	function start(expect) {
 		if (userPaused) { return; }
+		if (expect !== undefined && expect !== gen) { return; }   // a newer decision (Next, pause) came first
 		var g = ++gen;
 		var p = a.play();
 		if (p && typeof p.then === "function") {
@@ -251,15 +263,23 @@
 	}
 	// Turn the sound on. Browsers only allow it after a click, key press or touch; for a mouse move or a scroll
 	// it is tried, and if the browser pauses the audio in response the muted state is put back (see onPause).
+	function endUnmute() { unmuting = false; clearTimeout(unmuteTimer); }
 	function unmute() {
 		unmuting = true;
+		unmuteTries = 0;
+		unmuteFrom = a.currentTime || 0;
 		a.muted = false;
 		api.autoMuted = false;
 		clearTimeout(unmuteTimer);
-		unmuteTimer = setTimeout(function () {
-			unmuting = false;
-			if (!a.paused && !a.muted) { api.started = true; offGestures(); }
-		}, 400);
+		unmuteTimer = setTimeout(checkUnmute, 400);
+	}
+	// The sound counts as on only when the audio is really moving: unmuted and unpaused is not enough while it is buffering.
+	function checkUnmute() {
+		if (!unmuting || !a) { return; }
+		if (a.muted || userPaused) { unmuting = false; return; }
+		if (a.paused) { return; }   // the browser refused: onPause puts the muted state back
+		if ((a.currentTime || 0) > unmuteFrom + 0.05) { unmuting = false; api.started = true; offGestures(); return; }
+		if (++unmuteTries < 25) { unmuteTimer = setTimeout(checkUnmute, 400); } else { unmuting = false; }
 	}
 	function onGesture(e) {
 		if (!a || userPaused) { return; }
@@ -303,7 +323,12 @@
 
 		// Which track was playing: only trust the saved one if it is still in the playlist.
 		var savedSrc = read(KEY_SRC), startIndex = 0, found = false;
-		for (var i = 0; i < api.tracks.length; i++) { if (api.tracks[i].url === savedSrc) { startIndex = i; found = true; break; } }
+		var savedIdx = num(read(KEY_IDX), -1, -1, api.tracks.length - 1);
+		if (savedIdx >= 0 && api.tracks[Math.floor(savedIdx)] && api.tracks[Math.floor(savedIdx)].url === savedSrc) {
+			startIndex = Math.floor(savedIdx); found = true;
+		} else {
+			for (var i = 0; i < api.tracks.length; i++) { if (api.tracks[i].url === savedSrc) { startIndex = i; found = true; break; } }
+		}
 		var resume = found;
 		var play0 = wantsPlay();
 
@@ -325,7 +350,12 @@
 		if (a.readyState >= 1) { seekSaved(); } else { pendingSeek = seekSaved; a.addEventListener("loadedmetadata", seekSaved, { once: true }); }
 
 		a.addEventListener("timeupdate", function () { savePosition(false); });
-		a.addEventListener("play", function () { if (!userPaused) { write(KEY_PLAYING, "1"); } });
+		// "Music is on" is written when playback really starts (not when it was only asked for).
+		a.addEventListener("playing", function () {
+			if (!userPaused) { write(KEY_PLAYING, "1"); }
+			if (api.error) { api.error = false; fire("fluxplayer:recovered", { index: api.index }); }
+		});
+		a.addEventListener("seeked", function () { savePosition(true); });
 		a.addEventListener("pause", onPause);
 		a.addEventListener("ended", onEnded);
 		a.addEventListener("error", function () {
@@ -334,9 +364,11 @@
 		});
 		root.addEventListener("pagehide", saveAll);
 
+		saveTrack();
 		if (play0) {
 			onGestures();
-			if (a.readyState >= 2) { start(); } else { a.addEventListener("canplay", start, { once: true }); }
+			var startGen = gen;   // the autoplay decision belongs to this moment: a later command cancels it
+			if (a.readyState >= 2) { start(startGen); } else { a.addEventListener("canplay", function () { start(startGen); }, { once: true }); }
 		}
 		fire("fluxplayer:track", { index: api.index, track: api.tracks[api.index] });
 		return a;

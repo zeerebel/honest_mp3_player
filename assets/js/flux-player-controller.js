@@ -1,13 +1,14 @@
 /*!
- * Flux Player controller 1.0.1 - draws the player UI and sends the visitor's commands to the persistent engine
+ * Flux Player controller 1.1.1 - draws the player UI and sends the visitor's commands to the persistent engine
  * (window.FluxPlayer). GPL-2.0-or-later. Library-free ES5.
  *
  * It only reads the audio object; every change (play, pause, seek, volume, track) goes through the engine.
  *
  * Every element with [data-fxp-root] gets its own binding (shortcode, block, bar). A MutationObserver looks
- * only at added and removed nodes that contain a player, so unrelated page changes cost nothing; it binds
- * players that appear (AJAX navigation swaps the content) and releases the listeners of players that were
- * removed. A player is shown only after it is bound to a running engine.
+ * only at added and removed nodes that are, or contain, a player or one of its controls, so unrelated page
+ * changes do not trigger a rescan (the observer still receives them and skips them). It binds players that appear
+ * (AJAX navigation swaps the content), rebinds a player whose inner markup was replaced, and releases the
+ * listeners of players that were removed. A player is shown only after it is bound to a running engine.
  */
 (function (root) {
 	"use strict";
@@ -109,7 +110,12 @@
 		function seekFromX(x) {
 			var r = el.track.getBoundingClientRect();
 			if (!r.width || !finite(audio.duration)) { return; }
-			engine.seek(clamp((x - r.left) / r.width, 0, 1) * audio.duration);
+			var ratio = clamp((x - r.left) / r.width, 0, 1);
+			engine.seek(ratio * audio.duration);
+			// Draw the playhead at the pointer now: a paused player sends no timeupdate while it is dragged.
+			setProgress(ratio * 100);
+			el.cur.textContent = fmt(ratio * audio.duration);
+			progressText();
 		}
 		function volFromY(y) {
 			var r = el["vol-track"].getBoundingClientRect();
@@ -122,7 +128,11 @@
 			el["vol-pop"].classList.remove("is-open"); el["vol-btn"].classList.remove("is-open"); el["vol-btn"].setAttribute("aria-expanded", "false");
 			if (returnFocus && had) { try { el["vol-btn"].focus(); } catch (e) { /* ignore */ } }
 		}
-		function endDrag() { dragging = false; draggingVol = false; pointerId = null; }
+		function endDrag() {
+			var was = dragging;
+			dragging = false; draggingVol = false; pointerId = null;
+			if (was && finite(audio.duration)) { setProgress((audio.currentTime / audio.duration) * 100); }
+		}
 		function releaseCapture(node) { try { if (pointerId !== null && node.releasePointerCapture) { node.releasePointerCapture(pointerId); } } catch (e) { /* ignore */ } }
 
 		try {
@@ -166,7 +176,7 @@
 			on(el.scrubber, "keydown", function (e) {
 				if (!finite(audio.duration)) { return; }
 				if (e.key === "Home") { engine.seek(0); e.preventDefault(); return; }
-				if (e.key === "End") { engine.seek(audio.duration - 1); e.preventDefault(); return; }
+				if (e.key === "End") { engine.seek(audio.duration - Math.min(1, audio.duration / 10)); e.preventDefault(); return; }
 				var step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 5 : (e.key === "ArrowLeft" || e.key === "ArrowDown" ? -5 : 0);
 				if (!step) { return; }
 				engine.seek(audio.currentTime + step);
@@ -199,11 +209,12 @@
 			on(audio, "volumechange", function () { setVolumeUI(volumePct()); });
 			on(root, "fluxplayer:track", function () { showTrack(); setProgress(0); el.cur.textContent = "0:00"; el.dur.textContent = fmt(audio.duration); setState(); });
 			on(root, "fluxplayer:error", setState);
+			on(root, "fluxplayer:recovered", setState);
 			on(root, "pageshow", function (e) { if (e.persisted) { sync(); } });
 
 			// Buttons: only commands, the engine does the work
 			on(el.play, "click", function () {
-				if (!audio.paused && !audio.ended) { engine.pause(); } else { engine.play(); }
+				if (!audio.paused && !audio.ended && !engine.error) { engine.pause(); } else { engine.play(); }
 			});
 			on(el.prev, "click", function () { engine.prev(); });
 			on(el.next, "click", function () { engine.next(); });
@@ -216,26 +227,34 @@
 		rootEl.removeAttribute("hidden");
 		rootEl.setAttribute("data-fxp-ready", "");
 
-		// The bottom bar can ask for room under the page so the last content is not covered.
-		var ro = null;
-		if (rootEl.getAttribute("data-bar-space") === "1") {
-			var apply = function () {
-				var h = rootEl.getBoundingClientRect().height;
-				doc.documentElement.style.setProperty("--fxp-bar-height", Math.ceil(h) + "px");
-				doc.documentElement.setAttribute("data-fxp-bar-space", "");
-			};
-			apply();
-			if (typeof root.ResizeObserver === "function") { ro = new root.ResizeObserver(apply); ro.observe(rootEl); }
+		// The bottom bar can ask for room under the page: an empty element as tall as the bar is added at the end of
+		// the page, so the theme's own padding and margins are not touched. A failure here only means no spacer.
+		var ro = null, spacer = null;
+		if (rootEl.getAttribute("data-bar-space") === "1" && doc.body) {
+			try {
+				spacer = doc.createElement("div");
+				spacer.setAttribute("data-fxp-spacer", "");
+				spacer.setAttribute("aria-hidden", "true");
+				spacer.style.cssText = "height:0;margin:0;padding:0;border:0;pointer-events:none";
+				doc.body.appendChild(spacer);
+				var apply = function () { spacer.style.height = Math.ceil(rootEl.getBoundingClientRect().height) + "px"; };
+				apply();
+				if (typeof root.ResizeObserver === "function") { ro = new root.ResizeObserver(apply); ro.observe(rootEl); }
+			} catch (e2) { /* no spacer: the bar still works */ }
 		}
+		var nodes = [];
+		for (var n = 0; n < REQUIRED.length; n++) { nodes.push(el[REQUIRED[n]]); }
 		return {
 			root: rootEl,
+			// False when the player's inner markup was replaced: the controls we are bound to are no longer in it.
+			valid: function () {
+				for (var v = 0; v < nodes.length; v++) { if (!rootEl.contains(nodes[v])) { return false; } }
+				return true;
+			},
 			unbind: function () {
 				release();
 				if (ro) { try { ro.disconnect(); } catch (e) { /* ignore */ } }
-				if (rootEl.getAttribute("data-bar-space") === "1") {
-					doc.documentElement.removeAttribute("data-fxp-bar-space");
-					doc.documentElement.style.removeProperty("--fxp-bar-height");
-				}
+				if (spacer && spacer.parentNode) { spacer.parentNode.removeChild(spacer); }
 				rootEl.removeAttribute("data-fxp-ready");
 				rootEl.setAttribute("hidden", "");
 			}
@@ -251,7 +270,7 @@
 	function scan() {
 		// Let go of players that were removed from the page. The registry, not an attribute, says what is bound.
 		for (var i = bindings.length - 1; i >= 0; i--) {
-			if (!connected(bindings[i].root)) { bindings[i].unbind(); bindings.splice(i, 1); }
+			if (!connected(bindings[i].root) || !bindings[i].valid()) { bindings[i].unbind(); bindings.splice(i, 1); }
 		}
 		var all = doc.querySelectorAll("[data-fxp-root]");
 		var fresh = [];
@@ -280,7 +299,7 @@
 		for (var i = 0; i < list.length; i++) {
 			var n = list[i];
 			if (n.nodeType !== 1) { continue; }
-			if ((n.hasAttribute && n.hasAttribute("data-fxp-root")) || (n.querySelector && n.querySelector("[data-fxp-root]"))) { return true; }
+			if ((n.hasAttribute && (n.hasAttribute("data-fxp-root") || n.hasAttribute("data-fxp"))) || (n.querySelector && n.querySelector("[data-fxp-root], [data-fxp]"))) { return true; }
 		}
 		return false;
 	}

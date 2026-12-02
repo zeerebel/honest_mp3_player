@@ -6,7 +6,7 @@ A playlist music player for WordPress. Pick MP3 files from the Media Library or 
 - **Settings:** playlist (order, title, artist), autoplay, default volume, loop, accent colour, bar.
 - **Between pages:** one `Audio` object lives on `window`. On themes that load pages with AJAX (Salient with page transitions) the music never breaks. On themes that reload the whole page there is a short gap and the music resumes at the same track, position and volume.
 - **Autoplay:** browsers block sound until the visitor interacts. The player starts muted (or waits) and turns the sound on at the visitor's first click, tap or key press (a mouse move or scroll is tried too; the browser decides). A visitor who pauses keeps it paused on the next pages.
-- No library, no analytics or tracking. Audio files are requested from their configured URLs (which may be on another domain). The visitor's own browser session keeps the current track address, position, volume and whether the music is on; nothing is sent anywhere.
+- No library, no analytics or tracking. Audio files are requested from their configured URLs (which may be on another domain). The visitor's own browser session keeps the current track address, position, volume and whether the music is on; Flux Player itself sends nothing to any server. Your browser requests the audio files from their configured URLs, so the host of those files sees ordinary requests (address, time, browser details).
 
 Install: `downloads/flux-player.zip` (Plugins > Add New > Upload). Build: `bash build.sh`. Tests: `bash tests/run.sh`.
 
@@ -35,7 +35,7 @@ This plugin has siblings: the **Flux family** are small WordPress plugins that w
 | Flux Pin | [`zeerebel/flux-pin`](https://github.com/zeerebel/flux-pin) | scroll | 1.0.1 |
 | Flux Magnetic | [`zeerebel/flux-magnetic`](https://github.com/zeerebel/flux-magnetic) | ui | 1.0.1 |
 | Flux Distort | [`zeerebel/flux-distort`](https://github.com/zeerebel/flux-distort) | visual | 1.0.1 |
-| **Flux Player (this plugin)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) | ui | 1.1.0 |
+| **Flux Player (this plugin)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) | ui | 1.1.1 |
 <!-- flux-family:end -->
 
 ## Licence

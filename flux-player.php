@@ -3,7 +3,7 @@
  * Plugin Name:       Flux Player
  * Plugin URI:        https://github.com/zeerebel/flux-player
  * Description:       A playlist music player for your site. Pick MP3 files from the Media Library or paste links, then show the player with a shortcode, a block or a site-wide bottom bar. The music keeps playing while visitors move between pages on themes that load pages with AJAX, and resumes where it left off on themes that do not.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 5.6
  * Requires PHP:      7.2
  * Author:            Mark Phu
@@ -33,7 +33,7 @@ if ( defined( 'FLUXPLAYER_VERSION' ) ) {
 	return;
 }
 
-define( 'FLUXPLAYER_VERSION', '1.1.0' );
+define( 'FLUXPLAYER_VERSION', '1.1.1' );
 define( 'FLUXPLAYER_FILE', __FILE__ );
 define( 'FLUXPLAYER_URL', plugin_dir_url( __FILE__ ) );
 define( 'FLUXPLAYER_OPTION', 'flux_player_options' );
@@ -119,7 +119,11 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 
 		private static function clean_color( $value, $fallback ) {
 			$value = is_string( $value ) ? trim( $value ) : '';
-			return preg_match( '/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/', $value ) ? $value : $fallback;
+			if ( preg_match( '/^#([A-Fa-f0-9])([A-Fa-f0-9])([A-Fa-f0-9])$/', $value, $m ) ) {
+				// #f43 -> #ff4433: the colour input of the settings page only understands six digits and would show black.
+				return '#' . $m[1] . $m[1] . $m[2] . $m[2] . $m[3] . $m[3];
+			}
+			return preg_match( '/^#[A-Fa-f0-9]{6}$/', $value ) ? $value : $fallback;
 		}
 
 		/** A readable title from a file name when the owner left the title empty: "8D-Music_Bad-Habits.mp3" becomes "8D Music Bad Habits". */
@@ -150,8 +154,8 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					$raw = home_url( $raw );   // /wp-content/uploads/song.mp3 -> https://example.com/wp-content/uploads/song.mp3
 				}
 				$url = esc_url_raw( $raw, array( 'http', 'https' ) );
-				if ( '' === $url || ! preg_match( '#^https?://[^/]#i', $url ) ) {
-					continue;   // the player needs an absolute address
+				if ( '' === $url || ! preg_match( '#^https?://[^/]#i', $url ) || '' === (string) wp_parse_url( $url, PHP_URL_HOST ) ) {
+					continue;   // the player needs an absolute address with a host
 				}
 				if ( count( $out ) >= FLUXPLAYER_MAX_TRACKS ) {
 					$dropped++;
@@ -311,18 +315,6 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			);
 		}
 
-		/** #rrggbb or #rgb to "r,g,b" for the glow colour. */
-		private static function rgb_list( $hex ) {
-			$hex = ltrim( (string) $hex, '#' );
-			if ( 3 === strlen( $hex ) ) {
-				$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
-			}
-			if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
-				return '255,75,51';
-			}
-			return hexdec( substr( $hex, 0, 2 ) ) . ',' . hexdec( substr( $hex, 2, 2 ) ) . ',' . hexdec( substr( $hex, 4, 2 ) );
-		}
-
 		/**
 		 * The player markup. Hidden by the stylesheet until the controller script confirms the engine is running
 		 * (data-fxp-ready), so without JavaScript nothing dead is shown. The first track is printed as the
@@ -342,7 +334,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					$classes[] = $c;
 				}
 			}
-			$style = sprintf( '--fxp-accent:%1$s;--fxp-glow:rgba(%2$s,0.55);', $o['accent'], self::rgb_list( $o['accent'] ) );
+			$style = sprintf( '--fxp-accent:%s;', $o['accent'] );
 
 			ob_start();
 			?>
@@ -410,6 +402,9 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				FLUXPLAYER_VERSION,
 				true
 			);
+			if ( function_exists( 'wp_set_script_translations' ) ) {
+				wp_set_script_translations( 'flux-player-block', 'flux-player' );
+			}
 			register_block_type(
 				'flux-player/player',
 				array(
@@ -491,6 +486,23 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					sprintf( __( '%1$d track(s) were not saved: a playlist can hold at most %2$d tracks.', 'flux-player' ), $dropped, FLUXPLAYER_MAX_TRACKS )
 				);
 			}
+			if ( is_ssl() ) {
+				$insecure = 0;
+				foreach ( $tracks as $t ) {
+					if ( 0 === stripos( $t['url'], 'http://' ) ) {
+						$insecure++;
+					}
+				}
+				if ( $insecure > 0 ) {
+					add_settings_error(
+						FLUXPLAYER_OPTION,
+						'fxp_mixed_content',
+						/* translators: %d: number of tracks with an http address */
+						sprintf( __( '%d track(s) use an http:// address. Browsers block them on an https site, so they will not play. Use an https:// address or upload the file to the Media Library.', 'flux-player' ), $insecure ),
+						'warning'
+					);
+				}
+			}
 			return array(
 				'enabled'  => empty( $input['enabled'] ) ? 0 : 1,
 				'tracks'   => $tracks,
@@ -504,20 +516,21 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 		}
 
 		private function track_row( $i, $t ) {
-			$n = FLUXPLAYER_OPTION . '[tracks][' . $i . ']';
+			$n  = FLUXPLAYER_OPTION . '[tracks][' . $i . ']';
+			$id = 'fxp-' . (int) $i . '-';   // unique per row; the admin script renumbers ids and labels when rows move
 			?>
 			<tr class="fxp-row" data-fxp-row>
 				<td class="fxp-col-num"><span class="fxp-num" data-fxp-num></span></td>
 				<td class="fxp-col-meta">
-					<input type="hidden" name="<?php echo esc_attr( $n ); ?>[id]" value="<?php echo esc_attr( (string) $t['id'] ); ?>" data-field="id">
-					<label class="screen-reader-text"><?php esc_html_e( 'Title', 'flux-player' ); ?></label>
-					<input type="text" class="widefat" name="<?php echo esc_attr( $n ); ?>[title]" value="<?php echo esc_attr( $t['title'] ); ?>" data-field="title" placeholder="<?php esc_attr_e( 'Title', 'flux-player' ); ?>">
-					<label class="screen-reader-text"><?php esc_html_e( 'Artist', 'flux-player' ); ?></label>
-					<input type="text" class="widefat" name="<?php echo esc_attr( $n ); ?>[artist]" value="<?php echo esc_attr( $t['artist'] ); ?>" data-field="artist" placeholder="<?php esc_attr_e( 'Artist (optional)', 'flux-player' ); ?>">
+					<input type="hidden" id="<?php echo esc_attr( $id ); ?>id" name="<?php echo esc_attr( $n ); ?>[id]" value="<?php echo esc_attr( (string) $t['id'] ); ?>" data-field="id">
+					<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>title" data-label-for="title"><?php esc_html_e( 'Title', 'flux-player' ); ?></label>
+					<input type="text" class="widefat" id="<?php echo esc_attr( $id ); ?>title" name="<?php echo esc_attr( $n ); ?>[title]" value="<?php echo esc_attr( $t['title'] ); ?>" data-field="title" placeholder="<?php esc_attr_e( 'Title', 'flux-player' ); ?>">
+					<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>artist" data-label-for="artist"><?php esc_html_e( 'Artist', 'flux-player' ); ?></label>
+					<input type="text" class="widefat" id="<?php echo esc_attr( $id ); ?>artist" name="<?php echo esc_attr( $n ); ?>[artist]" value="<?php echo esc_attr( $t['artist'] ); ?>" data-field="artist" placeholder="<?php esc_attr_e( 'Artist (optional)', 'flux-player' ); ?>">
 				</td>
 				<td class="fxp-col-file">
-					<label class="screen-reader-text"><?php esc_html_e( 'Audio file URL', 'flux-player' ); ?></label>
-					<input type="url" class="widefat code" name="<?php echo esc_attr( $n ); ?>[url]" value="<?php echo esc_attr( $t['url'] ); ?>" data-field="url" placeholder="https://">
+					<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>url" data-label-for="url"><?php esc_html_e( 'Audio file URL', 'flux-player' ); ?></label>
+					<input type="text" inputmode="url" class="widefat code" id="<?php echo esc_attr( $id ); ?>url" name="<?php echo esc_attr( $n ); ?>[url]" value="<?php echo esc_attr( $t['url'] ); ?>" data-field="url" placeholder="https://">
 					<button type="button" class="button-link" data-fxp-action="choose"><?php esc_html_e( 'Replace from Media Library', 'flux-player' ); ?></button>
 				</td>
 				<td class="fxp-col-actions">

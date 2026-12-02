@@ -689,7 +689,8 @@ test("settings page: add from the media library, reorder, remove, keep the field
 	eq(await page.evaluate("window.__mode"), "upload", "with an empty playlist the modal opens on the upload tab");
 	ok(await page.evaluate("document.querySelector('[data-fxp-empty]').hidden"), "empty state hidden");
 	eq(await page.evaluate("Array.prototype.map.call(document.querySelectorAll('[data-field=title]'),function(i){return i.value+'/'+i.name;}).join()"), "First/flux_player_options[tracks][0][title],Second/flux_player_options[tracks][1][title]");
-	eq(await page.evaluate("document.querySelectorAll('[data-field=artist]')[1].value"), "Bob", "artist from the file's author when it has no artist tag");
+	eq(await page.evaluate("document.querySelectorAll('[data-field=artist]')[1].value"), "", "the uploader's name is not the artist");
+	eq(await page.evaluate("document.querySelectorAll('[data-field=artist]')[0].value"), "Ann", "the artist tag is used when the file has one");
 	await page.locator("[data-fxp-action='down']").first().click();
 	eq(await page.evaluate("Array.prototype.map.call(document.querySelectorAll('[data-field=title]'),function(i){return i.value+'/'+i.name.match(/\\[(\\d)\\]/)[1];}).join()"), "Second/0,First/1", "moving keeps the numbering in step with the screen");
 	await page.click("[data-fxp-add-blank]");
@@ -701,6 +702,192 @@ test("settings page: add from the media library, reorder, remove, keep the field
 	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 50, "never more than the limit");
 	ok(alerts.length >= 1 && /at most/.test(alerts[0]), "the owner is told why");
 	eq(errors, [], "no script errors");
+	await context.close();
+});
+
+
+/* ---------------- 1.1.1: second outside audit (FQ-nn) ---------------- */
+test("FQ-01: next pressed before the first track is playable is not followed by a second, stale autoplay start", async function () {
+	var init = "(function(){var p=HTMLMediaElement.prototype.play;window.__plays=0;HTMLMediaElement.prototype.play=function(){window.__plays++;return p.apply(this,arguments);};" +
+		"window.addEventListener('fluxplayer:track',function h(){window.removeEventListener('fluxplayer:track',h);window.FluxPlayer.next();});})();";
+	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { init: init });
+	ok(await ready(page));
+	ok(await until(page, "window.FluxPlayer.index === 1 && !window.FluxPlayer.audio.paused", 5000), "track 2 plays");
+	await sleep(800);
+	eq(await page.evaluate("window.__plays"), 1, "play() was asked for once (the Next), not again by the old autoplay");
+	await page.done();
+});
+
+test("FQ-05: with the same file twice in the playlist, a reload resumes the right entry", async function () {
+	var a = PORT_URL("a"), b = PORT_URL("b");
+	var page = await open({ cfg: cfg({ tracks: [{ url: a, title: "Intro" }, { url: b, title: "Interlude" }, { url: a, title: "Finale" }] }) });
+	ok(await ready(page));
+	await page.evaluate("window.FluxPlayer.goTo(2, false)");
+	await page.reload({ waitUntil: "load" });
+	ok(await ready(page));
+	eq(await page.evaluate("window.FluxPlayer.index"), 2, "the third entry, not the first with the same address");
+	eq(await title(page), "Finale");
+	await page.done();
+});
+
+test("FQ-06: a seek is saved at once, not only on the next throttled update", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "window.FluxPlayer.audio.currentTime > 0.3", 4000));
+	await sleep(1100);
+	await page.focus("[data-fxp='scrubber']");
+	await page.keyboard.press("ArrowRight");
+	await sleep(150);
+	var saved = parseFloat(await page.evaluate("sessionStorage.getItem('fxp-pos')"));
+	near(saved, await audio(page, "a.currentTime"), 1.2, "saved position follows the seek");
+	ok(saved > 4, "and it is the new place, not the old one (" + saved + ")");
+	await page.done();
+});
+
+test("FQ-12: a player whose inner markup is replaced (page builder, AJAX) is bound again", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.evaluate(function () { var p = document.querySelector("[data-fxp-root]"); p.innerHTML = p.innerHTML; });
+	await sleep(500);
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "!window.FluxPlayer.audio.paused", 3000), "the new play button works");
+	ok(await until(page, "document.querySelector(\"[data-fxp='play']\").getAttribute('aria-label') === 'Pause'", 3000), "the new button shows Pause");
+	await page.done();
+});
+
+test("FQ-13: if the bar's size observer cannot be created, the player still works and is bound once", async function () {
+	var page = await open({ cfg: cfg({ bar: 1, bar_space: 1 }), sc: "0" }, { init: "window.ResizeObserver=function(){throw new Error('injected');};" });
+	ok(await ready(page));
+	await page.evaluate(function () { var c = document.querySelector("[data-fxp-root]").cloneNode(true); c.removeAttribute("data-fxp-ready"); c.setAttribute("hidden", ""); c.style.display = "none"; c.classList.remove("fxp-bar"); document.body.appendChild(c); });   // makes the controller scan again
+	await sleep(500);
+	await page.evaluate("document.querySelectorAll('[data-fxp=play]')[0].click()");
+	await sleep(500);
+	eq(await audio(page, "a.paused"), false, "one click starts it (a double binding would start and stop it)");
+	await page.done();
+});
+
+test("FQ-14: dragging the playhead while paused moves it with the pointer", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await audio(page, "(0)");
+	ok(await until(page, "isFinite(window.FluxPlayer.audio.duration)", 4000), "metadata");
+	var box = await page.locator("[data-fxp='track']").boundingBox();
+	await page.mouse.move(box.x + box.width * 0.2, box.y + 2);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width * 0.8, box.y + 2, { steps: 8 });
+	await sleep(120);
+	var left = parseFloat(await page.evaluate("document.querySelector('[data-fxp=handle]').style.left"));
+	near(left, 80, 6, "the playhead is at the pointer while the button is still down (" + left + "%)");
+	await page.mouse.up();
+	await page.done();
+});
+
+test("FQ-16: in a narrow column the controls stay inside the player", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.evaluate(function () { var w = document.createElement("div"); w.id = "narrow"; w.style.width = "160px"; document.getElementById("content").appendChild(w); w.appendChild(document.querySelector("[data-fxp-root]")); });
+	await sleep(500);
+	var g = await page.evaluate(function () {
+		var r = document.querySelector("[data-fxp-root]").getBoundingClientRect(), out = { w: r.width, over: [] };
+		["prev", "play", "next", "vol-btn"].forEach(function (n) { var b = document.querySelector("[data-fxp=" + n + "]").getBoundingClientRect(); if (b.right > r.right + 0.5 || b.left < r.left - 0.5) { out.over.push(n); } });
+		out.scroll = document.querySelector("[data-fxp-root]").scrollWidth - document.querySelector("[data-fxp-root]").clientWidth;
+		return out;
+	});
+	eq(g.over, [], "no control sticks out of the " + Math.round(g.w) + "px player");
+	ok(g.scroll <= 1, "no horizontal overflow (" + g.scroll + ")");
+	await page.done();
+});
+
+test("FQ-17: in a right-to-left page the transport buttons keep their order", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.evaluate("document.documentElement.dir='rtl'");
+	var x = await page.evaluate("['prev','play','next'].map(function(n){return Math.round(document.querySelector('[data-fxp='+n+']').getBoundingClientRect().left);})");
+	ok(x[0] < x[1] && x[1] < x[2], "previous, play, next run left to right like their icons: " + x.join(" < "));
+	await page.done();
+});
+
+test("FQ-18: the bar's spacing is added to the page, the theme's own bottom padding stays", async function () {
+	var page = await open({ cfg: cfg({ bar: 1, bar_space: 1 }), sc: "0", body: '<main style="height:900px"><button id="last" style="display:block;margin-top:800px">Accept</button></main>' });
+	ok(await ready(page));
+	await page.evaluate("var s=document.createElement('style');s.textContent='body{padding-bottom:120px}';document.head.appendChild(s)");
+	await sleep(300);
+	eq(await page.evaluate("getComputedStyle(document.body).paddingBottom"), "120px", "the theme's padding is untouched");
+	await page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+	await sleep(300);
+	var g = await page.evaluate(function () { return { last: document.getElementById("last").getBoundingClientRect().bottom, bar: document.querySelector(".fxp-bar").getBoundingClientRect().top }; });
+	ok(g.last <= g.bar + 0.5, "the last control ends above the bar");
+	await page.done();
+});
+
+test("FQ-19: in forced-colors (high contrast) mode the playhead stays distinguishable", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	await page.emulateMedia({ forcedColors: "active" });
+	var g = await page.evaluate(function () { var h = getComputedStyle(document.querySelector("[data-fxp=handle]")), r = getComputedStyle(document.querySelector("[data-fxp-root]")); return { handle: h.backgroundColor, root: r.backgroundColor, border: getComputedStyle(document.querySelector("[data-fxp=track]")).borderBottomColor }; });
+	ok(g.handle !== g.root && g.handle !== "rgba(0, 0, 0, 0)", "playhead colour " + g.handle + " differs from the player's " + g.root);
+	await page.done();
+});
+
+test("FQ-20: the unplayed timeline has at least 3:1 contrast against the player", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	var ratio = await page.evaluate(function () {
+		function lum(c) { var m = c.match(/[\d.]+/g).map(Number); var a = m.slice(0, 3).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+		var l1 = lum(getComputedStyle(document.querySelector("[data-fxp=track]")).borderBottomColor), l2 = lum(getComputedStyle(document.querySelector("[data-fxp-root]")).backgroundColor);
+		return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+	});
+	ok(ratio >= 3, "contrast " + ratio.toFixed(2) + ":1");
+	await page.done();
+});
+
+test("FQ-21: a play request that fails is not remembered as music being on", async function () {
+	var page = await open({ cfg: cfg({ tracks: [{ url: "http://127.0.0.1:" + PORT + "/audio/missing.wav", title: "Broken" }] }) });
+	ok(await ready(page));
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "document.querySelector('[data-fxp-root]').getAttribute('data-fxp-state') === 'error'", 5000), "the failure is shown");
+	eq(await page.evaluate("sessionStorage.getItem('fxp-playing')"), null, "nothing says music is on");
+	await page.done();
+});
+
+test("FQ-22: the track address is saved as soon as the engine starts", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	eq(await page.evaluate("sessionStorage.getItem('fxp-src')"), PORT_URL("a"));
+	await page.done();
+});
+
+test("FQ-23: pressing Play again after a failed load retries it and clears the error look", async function () {
+	var page = await open({ cfg: cfg({ tracks: tracks(["c"]) }) }, { before: function (pg) { pg.__fail = true; return pg.route("**/audio/c.wav", function (route) { if (pg.__fail) { return route.fulfill({ status: 404, contentType: "text/plain", body: "gone" }); } return route.continue(); }); } });
+	ok(await ready(page));
+	// The engine loads the track at start-up, so the 404 is already on the player when it appears.
+	ok(await until(page, "document.querySelector('[data-fxp-root]').getAttribute('data-fxp-state') === 'error' && window.FluxPlayer.error === true", 5000), "failed");
+	page.__fail = false;
+	await page.click("[data-fxp='play']");
+	ok(await until(page, "!window.FluxPlayer.audio.paused && window.FluxPlayer.audio.currentTime > 0.2", 5000), "playing after the retry");
+	ok(await until(page, "document.querySelector('[data-fxp-root]').getAttribute('data-fxp-state') === 'ready'", 3000), "the error look is gone");
+	await page.done(true);
+});
+
+test("settings page (FQ-07, FQ-10): every input has a label, and a selection beyond the limit gives one notice", async function () {
+	var browser = await launch("allowed");
+	var context = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+	var page = await context.newPage();
+	var alerts = [];
+	page.on("dialog", function (d) { alerts.push(d.message()); d.dismiss(); });
+	await page.goto(BASE + "/admin?cfg=" + encodeURIComponent(JSON.stringify({ tracks: [{ url: "https://x.test/a.mp3", title: "A" }] })));
+	await page.click("[data-fxp-add-blank]");
+	eq(await page.evaluate("Array.prototype.filter.call(document.querySelectorAll('[data-fxp-row] [data-field]:not([type=hidden])'),function(i){return i.labels.length!==1;}).length"), 0, "every visible playlist input has exactly one label");
+	eq(await page.evaluate("new Set(Array.prototype.map.call(document.querySelectorAll('[data-fxp-row] [data-field]'),function(i){return i.id;})).size === document.querySelectorAll('[data-fxp-row] [data-field]').length"), true, "ids are unique");
+	for (var i = 0; i < 47; i++) { await page.click("[data-fxp-add-blank]"); }
+	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 49);
+	await page.evaluate("window.__picked=Array.from({length:10},function(_,i){return {id:100+i,url:'https://x.test/p'+i+'.mp3',title:'P'+i};})");
+	alerts.length = 0;
+	await page.click("[data-fxp-add]");
+	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 50, "one of ten fitted");
+	eq(alerts.length, 1, "one notice, not nine");
+	ok(/9/.test(alerts[0]), "it says how many were left out: " + alerts[0]);
 	await context.close();
 });
 

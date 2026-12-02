@@ -23,7 +23,9 @@ A playlist music player. The owner picks MP3 files from the Media Library or pas
 
 `includes/flux-family/loader.php` and `core.php` (kit 1.0.1), `tests/test-family-kit.php`, `FAMILY.md` (read it). Wired in `flux-player.php` (offer + register, slug `flux-player`, **group `ui`, not `cursor`**: it draws no cursor). Card at the end of Settings > Flux Player. Admin-only. **Do not edit the copied kit: edit it in the hub (`flux-family`) and sync it.** The kit's dashboard catalogue does not list Flux Player yet (a kit change for the hub).
 
-## Current state (1.1.0)
+## Current state (1.1.1)
+
+1.1.1 follows the second outside audit (FQ-01..FQ-28, each checked first; tests `FQ-nn`): autoplay decisions are tied to a generation, the unmute is confirmed by real progress, `fxp-idx` stores the entry, Play retries a failed track, the controller rebinds replaced markup and uses a spacer element (not body padding) for the bar, the settings rows have unique labelled ids, the media selection reports omitted files once, 3-digit colours are expanded, http tracks on https are flagged. FQ-24 (Reel footer in the page flow) is documented only.
 
 1.1.0 is the family look: the player follows Flux Reel (flat dark surface, hairlines, mono timecode, ruler with playhead, one accent; no glass, glow or radius) and the settings page uses the family section order with native WordPress components. The admin JS is browser-tested against a stand-in `wp.media`; the real media modal, block editor and settings screen were not run in WordPress.
 
@@ -64,7 +66,7 @@ This repo is one member of the **Flux family** of WordPress plugins by the same 
 | Flux Pin | [`zeerebel/flux-pin`](https://github.com/zeerebel/flux-pin) | scroll | 1.0.1 | Pinned scroll scenes and horizontal-scroll galleries; builds on Flux Core |
 | Flux Magnetic | [`zeerebel/flux-magnetic`](https://github.com/zeerebel/flux-magnetic) | ui | 1.0.1 | Magnetic hover: elements ease toward the pointer and spring back; builds on Flux Core |
 | Flux Distort | [`zeerebel/flux-distort`](https://github.com/zeerebel/flux-distort) | visual | 1.0.1 | WebGL hover distortion for images; builds on Flux Core |
-| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.1.0 | Playlist music player that keeps playing between pages |
+| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.1.1 | Playlist music player that keeps playing between pages |
 
 Not in the family:
 - `super-duper-cursor-v2.0.4a`: GSAP edition of the dual cursor (3.0.x). **Not in the family:** superseded, archive recommended. Never run it next to `super-duper-cursor` (same function names, fatal).

@@ -12,6 +12,7 @@
 	--fxp-text: var(--fxr-text, #E9E6DF);
 	--fxp-muted: var(--fxr-muted, #9EA1A6);
 	--fxp-line: var(--fxr-line, #2B2E33);
+	--fxp-rule: #6E727A;   /* the part of the timeline and volume that carries information: at least 3:1 on the surface */
 	--fxp-accent: #FF4B33;
 	--fxp-serif: var(--fxr-serif, "Cormorant Garamond", Georgia, "Times New Roman", serif);
 	--fxp-mono: var(--fxr-tc, "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace);
@@ -33,9 +34,9 @@
 .fxp-root[data-fxp-ready] { display: block; }
 .fxp-root *, .fxp-root *::before, .fxp-root *::after { box-sizing: border-box; }
 
-.fxp-body { padding: 20px 24px 14px; }
-.fxp-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.fxp-info { min-width: 0; text-align: left; }
+.fxp-body { padding: 20px clamp(12px, 5%, 24px) 14px; }
+.fxp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.fxp-info { flex: 1 1 120px; min-width: 0; text-align: left; }
 .fxp-root .fxp-title {
 	margin: 0;
 	padding: 0;
@@ -64,7 +65,7 @@
 }
 .fxp-root .fxp-artist:empty { display: none; }
 
-.fxp-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
+.fxp-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; direction: ltr; }   /* transport icons point left and right, whatever the page direction */
 
 /* Buttons: reset what a theme's global button rules add (Salient styles body[data-form-style] button). */
 .fxp-root button.fxp-btn,
@@ -124,7 +125,7 @@
 	position: relative;
 	width: 100%;
 	height: 16px;
-	border-bottom: 1.5px solid var(--fxp-line);
+	border-bottom: 1.5px solid var(--fxp-rule);
 	background:
 		repeating-linear-gradient(to right, var(--fxp-line) 0 1px, transparent 1px 8px) bottom / 100% 6px no-repeat,
 		repeating-linear-gradient(to right, var(--fxp-line) 0 1px, transparent 1px 48px) bottom / 100% 14px no-repeat;
@@ -150,7 +151,7 @@
 	border-bottom: 0;
 }
 
-.fxp-time { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--fxp-muted); font-size: 12px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.fxp-time { direction: ltr; display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--fxp-muted); font-size: 12px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
 .fxp-time-right { display: flex; align-items: center; gap: 10px; }
 .fxp-vol-wrap { position: relative; display: flex; align-items: center; }
 
@@ -175,7 +176,7 @@
 .fxp-vol-pop.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
 .fxp-vol-pct { min-width: 24px; color: var(--fxp-muted); font-size: 11px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; text-align: center; }
 .fxp-vol-scrubber { position: relative; display: flex; justify-content: center; width: 22px; height: 100px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.fxp-vol-track { position: relative; width: 1.5px; height: 100%; background: var(--fxp-line); }
+.fxp-vol-track { position: relative; width: 1.5px; height: 100%; background: var(--fxp-rule); }
 .fxp-vol-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 80%; background: var(--fxp-text); pointer-events: none; }
 .fxp-vol-handle { position: absolute; bottom: 80%; left: 50%; width: 14px; height: 1.5px; background: var(--fxp-accent); transform: translate(-50%, 50%); pointer-events: none; }
 
@@ -213,8 +214,7 @@
 	.fxp-bar .fxp-cur, .fxp-bar .fxp-btn-prev, .fxp-bar .fxp-dur { display: none; }
 }
 
-/* When the bar asks for room, the page gets bottom padding as tall as the bar (set by the script). */
-html[data-fxp-bar-space] body { padding-bottom: var(--fxp-bar-height, 56px); }
+/* When the bar asks for room, the script adds an empty [data-fxp-spacer] element as tall as the bar at the end of the page. */
 
 @media (prefers-reduced-motion: reduce) {
 	.fxp-root button.fxp-btn, .fxp-root button.fxp-vol-btn, .fxp-vol-pop { transition: none; }
@@ -222,4 +222,14 @@ html[data-fxp-bar-space] body { padding-bottom: var(--fxp-bar-height, 56px); }
 
 @media print {
 	.fxp-root { display: none !important; }
+}
+
+/* High contrast: author colours are replaced by the system palette, so say which part uses which colour. */
+@media (forced-colors: active) {
+	.fxp-root { border-color: CanvasText; }
+	.fxp-track { border-bottom-color: CanvasText; }
+	.fxp-fill { forced-color-adjust: none; background: CanvasText; }
+	.fxp-handle, .fxp-vol-handle { forced-color-adjust: none; background: Highlight; }
+	.fxp-handle::before { border-top-color: Highlight; }
+	.fxp-vol-fill { forced-color-adjust: none; background: CanvasText; }
 }

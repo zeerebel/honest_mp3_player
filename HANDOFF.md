@@ -3,7 +3,7 @@
 <!-- handoff:start -->
 ## START HERE: current status and how to resume (updated Dec 1, 2026)
 
-**Flux Player**, version **1.1.0**, repo `zeerebel/honest_mp3_player` (target name `flux-player`). Read this block, then `CLAUDE.md` (family rules and the 10-point checklist), then `DEBUGGING.md`.
+**Flux Player**, version **1.1.1**, repo `zeerebel/honest_mp3_player` (target name `flux-player`). Read this block, then `CLAUDE.md` (family rules and the 10-point checklist), then `DEBUGGING.md`.
 
 <!-- family:start -->
 ### Family context (siblings)
@@ -20,7 +20,7 @@ If you change anything a sibling also depends on (scrolling, z-index, cursor hid
 A playlist music player converted from a client snippet (honestpharmco.com, Salient): pick MP3s from the Media Library or paste links; show it with `[flux_player]`, the block, or a site-wide bottom bar. One persistent `Audio` object on `window` keeps the music playing across AJAX page transitions; on full reloads it resumes from sessionStorage.
 
 ### Status
-- 1.0.1 built and tested (PHP harness, kit test, Chromium suite); 1.0.0 was audited by an outside reviewer (FP-01..FP-23), see CHANGELOG. Branch `claude/flux-family-onboarding-0qnjku`. See `CHANGELOG.md`.
+- 1.1.1 built and tested (PHP harness 84, kit test 9, Chromium 59 tests / 358 assertions, run four times in a row without a failure). Two outside audits so far (FP-01..FP-23 on 1.0.0, FQ-01..FQ-28 on 1.1.0), see CHANGELOG. Not confirmed on the live site yet. Branch `claude/flux-family-onboarding-0qnjku`. See `CHANGELOG.md`.
 - Not done: real-WordPress run, Salient AJAX check, Firefox/Safari, a catalogue entry in the shared kit, the family-wide docs refresh in the other repos.
 - Seamless playback needs a theme that keeps `window` alive (AJAX navigation). Option (b) in `legacy/PLUGIN-CONVERSION-BRIEF.md`, a bundled lightweight page swap, was NOT built (brief says pick (a) for v1).
 

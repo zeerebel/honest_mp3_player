@@ -61,6 +61,8 @@ function esc_url_raw( $u, $protocols = null ) {
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function add_settings_error( $a, $b, $m, $t = 'error' ) { $GLOBALS['t_settings_errors'][] = array( $a, $b, $m, $t ); }
 $GLOBALS['wp_version'] = '6.4';
+function is_ssl() { return ! empty( $GLOBALS['t_flags']['ssl'] ); }
+function wp_set_script_translations( $h, $d = 'default', $p = null ) { $GLOBALS['t_translations'][ $h ] = $d; }
 function settings_errors( $s = '' ) {}
 function esc_attr__( $s ) { return esc_attr( $s ); }
 function esc_attr_e( $s ) { echo esc_attr( $s ); }
