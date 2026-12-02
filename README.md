@@ -4,7 +4,7 @@ A playlist music player for WordPress. Pick MP3 files from the Media Library or 
 
 - **Shortcode:** `[flux_player]` (optional `class="my-class"`). **Block:** Flux Player (Media category). **Bar:** Settings > Flux Player > Site-wide bar.
 - **Settings:** playlist (order, title, artist), autoplay, default volume, loop, accent colour, bar.
-- **Between pages:** one `Audio` object lives on `window`. On themes that load pages with AJAX (Salient with page transitions) the music never breaks. On themes that reload the whole page there is a short gap and the music resumes at the same track, position and volume.
+- **Between pages:** one `Audio` object lives on `window`. On themes that load pages with AJAX (Salient with page transitions) the music keeps playing, because navigation keeps the page's window and engine alive. On themes that reload the whole page there is a short gap and the music resumes at the same track, position and volume.
 - **Autoplay:** browsers block sound until the visitor interacts. The player starts muted (or waits) and turns the sound on at the visitor's first click, tap or key press (a mouse move or scroll is tried too; the browser decides). A visitor who pauses keeps it paused on the next pages.
 - No library, no analytics or tracking. Audio files are requested from their configured URLs (which may be on another domain). The visitor's own browser session keeps the current track address, position, volume and whether the music is on; Flux Player itself sends nothing to any server. Your browser requests the audio files from their configured URLs, so the host of those files sees ordinary requests (address, time, browser details).
 

@@ -557,7 +557,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 					<?php settings_fields( 'flux_player_group' ); ?>
 
 					<h2 class="title"><?php esc_html_e( 'Playlist', 'flux-player' ); ?></h2>
-					<p class="description"><?php esc_html_e( 'The tracks play in this order. Upload a file or pick one you already uploaded; you can also paste a link to an audio file. MP3 works everywhere.', 'flux-player' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The tracks play in this order. Upload a file or pick one you already uploaded; you can also paste a link to an audio file. MP3 is the most widely supported format.', 'flux-player' ); ?></p>
 					<table class="widefat striped fxp-playlist">
 						<thead>
 							<tr>
@@ -594,7 +594,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 							<th scope="row"><?php esc_html_e( 'Autoplay', 'flux-player' ); ?></th>
 							<td>
 								<label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[autoplay]" value="1" <?php checked( $o['autoplay'], 1 ); ?>> <?php esc_html_e( 'Start the music when a visitor arrives', 'flux-player' ); ?></label>
-								<p class="description"><?php esc_html_e( 'Browsers do not allow sound before a visitor interacts with the page. The player then starts muted (or waits) and turns the sound on at the first click, tap or key press; a mouse move or scroll is tried too, but the browser decides. A visitor who pauses the music keeps it paused on the next pages.', 'flux-player' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Browsers may restrict sound before a visitor interacts with the page. The player then starts muted (or waits) and turns the sound on at the first click, tap or key press; a mouse move or scroll is tried too, but the browser decides. A visitor who pauses the music keeps it paused on the next pages.', 'flux-player' ); ?></p>
 							</td>
 						</tr>
 						<tr>
