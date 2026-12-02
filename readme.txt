@@ -3,7 +3,7 @@ Contributors: zeerebel
 Tags: music player, audio, mp3, playlist, background music
 Requires at least: 5.6
 Requires PHP: 7.2
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,11 @@ Browsers block sound until a visitor interacts with the page. Flux Player starts
 Yes. Choose "Add a link" and paste its address. It must start with http:// or https:// and the file must be allowed to play on your site.
 
 == Changelog ==
+
+= 1.1.0 =
+* New look that matches Flux Reel: a flat dark surface, hairline rules, a mono timecode and a ruler with a playhead. No glass, glow or rounded corners. When Flux Reel is active its colours are picked up automatically
+* New settings page in the same layout as the other Flux plugins: Playlist, Playback, Look, Where it runs. The playlist is a clear table with numbered rows, "Upload or choose audio" (the media window opens on the upload tab for an empty playlist) and "Add a link"
+* The default accent colour is now the Flux Reel orange (#FF4B33); sites that saved their own colour keep it
 
 = 1.0.1 =
 * Fixed: a visitor who pauses the music keeps it paused on the next page, even with Autoplay on

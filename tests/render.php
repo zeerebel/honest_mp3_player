@@ -15,6 +15,14 @@ $_GET = isset( $cfg['get'] ) ? $cfg['get'] : array();
 require dirname( __DIR__ ) . '/flux-player.php';
 $fx = Flux_Player::instance();
 $fx->register_shortcode();
+if ( isset( $cfg['mode'] ) && 'admin' === $cfg['mode'] ) {
+	$GLOBALS['t_flags']['admin'] = true;
+	flux_family_boot();
+	ob_start();
+	$fx->render_settings_page();
+	echo json_encode( array( 'html' => ob_get_clean() ) );
+	exit( 0 );
+}
 t_do( 'wp_enqueue_scripts' );
 
 $out = array( 'shortcode' => '', 'bar' => '', 'scripts' => '', 'styles' => '' );

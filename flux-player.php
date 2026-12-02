@@ -3,7 +3,7 @@
  * Plugin Name:       Flux Player
  * Plugin URI:        https://github.com/zeerebel/flux-player
  * Description:       A playlist music player for your site. Pick MP3 files from the Media Library or paste links, then show the player with a shortcode, a block or a site-wide bottom bar. The music keeps playing while visitors move between pages on themes that load pages with AJAX, and resumes where it left off on themes that do not.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Requires at least: 5.6
  * Requires PHP:      7.2
  * Author:            Mark Phu
@@ -33,7 +33,7 @@ if ( defined( 'FLUXPLAYER_VERSION' ) ) {
 	return;
 }
 
-define( 'FLUXPLAYER_VERSION', '1.0.1' );
+define( 'FLUXPLAYER_VERSION', '1.1.0' );
 define( 'FLUXPLAYER_FILE', __FILE__ );
 define( 'FLUXPLAYER_URL', plugin_dir_url( __FILE__ ) );
 define( 'FLUXPLAYER_OPTION', 'flux_player_options' );
@@ -96,7 +96,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				'autoplay' => 0,
 				'volume'   => 80,
 				'loop'     => 1,
-				'accent'   => '#e03030',
+				'accent'   => '#FF4B33',
 				'bar'      => 0,
 				'bar_space' => 1,
 			);
@@ -108,7 +108,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			// Re-validate on read too: an option written by code or an import never skipped sanitize().
 			$o['tracks']   = self::clean_tracks( $o['tracks'] );
 			$o['volume']   = (int) max( 0, min( 100, (int) $o['volume'] ) );
-			$o['accent']   = self::clean_color( $o['accent'], '#e03030' );
+			$o['accent']   = self::clean_color( $o['accent'], '#FF4B33' );
 			$o['enabled']  = empty( $o['enabled'] ) ? 0 : 1;
 			$o['autoplay'] = empty( $o['autoplay'] ) ? 0 : 1;
 			$o['loop']     = empty( $o['loop'] ) ? 0 : 1;
@@ -318,7 +318,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
 			}
 			if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
-				return '224,48,48';
+				return '255,75,51';
 			}
 			return hexdec( substr( $hex, 0, 2 ) ) . ',' . hexdec( substr( $hex, 2, 2 ) ) . ',' . hexdec( substr( $hex, 4, 2 ) );
 		}
@@ -348,15 +348,16 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			?>
 <div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-fxp-root hidden<?php echo ( 'bar' === $variant && ! empty( $o['bar_space'] ) ) ? ' data-bar-space="1"' : ''; ?> style="<?php echo esc_attr( $style ); ?>" role="group" aria-label="<?php esc_attr_e( 'Music player', 'flux-player' ); ?>" data-label-play="<?php esc_attr_e( 'Play', 'flux-player' ); ?>" data-label-pause="<?php esc_attr_e( 'Pause', 'flux-player' ); ?>" data-label-mute="<?php esc_attr_e( 'Muted', 'flux-player' ); ?>" data-label-of="<?php esc_attr_e( 'of', 'flux-player' ); ?>">
 	<div class="fxp-body">
-		<div class="fxp-info">
-			<p class="fxp-title" data-fxp="title"><?php echo esc_html( $first['title'] ); ?></p>
-			<p class="fxp-artist" data-fxp="artist"><?php echo esc_html( $first['artist'] ); ?></p>
-		</div>
-		<div class="fxp-controls">
-			<button type="button" class="fxp-btn fxp-btn-prev" data-fxp="prev" aria-label="<?php esc_attr_e( 'Previous', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"></path></svg></button>
-			<button type="button" class="fxp-btn fxp-btn-play" data-fxp="play" aria-label="<?php esc_attr_e( 'Play', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-fxp="play-svg"><path d="M8 5v14l11-7z"></path></svg></button>
-			<button type="button" class="fxp-btn fxp-btn-next" data-fxp="next" aria-label="<?php esc_attr_e( 'Next', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"></path></svg></button>
-			<span class="fxp-cur" data-fxp="cur">0:00</span>
+		<div class="fxp-head">
+			<div class="fxp-info">
+				<p class="fxp-title" data-fxp="title"><?php echo esc_html( $first['title'] ); ?></p>
+				<p class="fxp-artist" data-fxp="artist"><?php echo esc_html( $first['artist'] ); ?></p>
+			</div>
+			<div class="fxp-controls">
+				<button type="button" class="fxp-btn fxp-btn-prev" data-fxp="prev" aria-label="<?php esc_attr_e( 'Previous', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"></path></svg></button>
+				<button type="button" class="fxp-btn fxp-btn-play" data-fxp="play" aria-label="<?php esc_attr_e( 'Play', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-fxp="play-svg"><path d="M8 5v14l11-7z"></path></svg></button>
+				<button type="button" class="fxp-btn fxp-btn-next" data-fxp="next" aria-label="<?php esc_attr_e( 'Next', 'flux-player' ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"></path></svg></button>
+			</div>
 		</div>
 		<div class="fxp-scrubber" data-fxp="scrubber" role="slider" tabindex="0" aria-label="<?php esc_attr_e( 'Seek', 'flux-player' ); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
 			<div class="fxp-track" data-fxp="track">
@@ -365,8 +366,9 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			</div>
 		</div>
 		<div class="fxp-time">
+			<span class="fxp-cur" data-fxp="cur">0:00</span>
 			<div class="fxp-time-right">
-				<span data-fxp="dur">0:00</span>
+				<span class="fxp-dur" data-fxp="dur">0:00</span>
 				<div class="fxp-vol-wrap">
 					<div class="fxp-vol-pop" data-fxp="vol-pop">
 						<span class="fxp-vol-pct" data-fxp="vol-pct">80</span>
@@ -455,6 +457,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 				return;
 			}
 			wp_enqueue_media();
+			wp_enqueue_style( 'flux-player-admin', FLUXPLAYER_URL . 'assets/css/flux-player-admin.css', array(), FLUXPLAYER_VERSION );
 			wp_enqueue_script( 'flux-player-admin', FLUXPLAYER_URL . 'assets/js/flux-player-admin.js', array(), FLUXPLAYER_VERSION, true );
 		}
 
@@ -504,19 +507,23 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			$n = FLUXPLAYER_OPTION . '[tracks][' . $i . ']';
 			?>
 			<tr class="fxp-row" data-fxp-row>
-				<td class="fxp-row-main">
+				<td class="fxp-col-num"><span class="fxp-num" data-fxp-num></span></td>
+				<td class="fxp-col-meta">
 					<input type="hidden" name="<?php echo esc_attr( $n ); ?>[id]" value="<?php echo esc_attr( (string) $t['id'] ); ?>" data-field="id">
-					<p><label><?php esc_html_e( 'Audio file URL', 'flux-player' ); ?><br><input type="url" class="large-text" name="<?php echo esc_attr( $n ); ?>[url]" value="<?php echo esc_attr( $t['url'] ); ?>" data-field="url" placeholder="https://"></label></p>
-					<p>
-						<label><?php esc_html_e( 'Title', 'flux-player' ); ?> <input type="text" class="regular-text" name="<?php echo esc_attr( $n ); ?>[title]" value="<?php echo esc_attr( $t['title'] ); ?>" data-field="title"></label>
-						<label><?php esc_html_e( 'Artist', 'flux-player' ); ?> <input type="text" class="regular-text" name="<?php echo esc_attr( $n ); ?>[artist]" value="<?php echo esc_attr( $t['artist'] ); ?>" data-field="artist"></label>
-					</p>
+					<label class="screen-reader-text"><?php esc_html_e( 'Title', 'flux-player' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $n ); ?>[title]" value="<?php echo esc_attr( $t['title'] ); ?>" data-field="title" placeholder="<?php esc_attr_e( 'Title', 'flux-player' ); ?>">
+					<label class="screen-reader-text"><?php esc_html_e( 'Artist', 'flux-player' ); ?></label>
+					<input type="text" class="widefat" name="<?php echo esc_attr( $n ); ?>[artist]" value="<?php echo esc_attr( $t['artist'] ); ?>" data-field="artist" placeholder="<?php esc_attr_e( 'Artist (optional)', 'flux-player' ); ?>">
 				</td>
-				<td class="fxp-row-actions">
-					<button type="button" class="button" data-fxp-action="choose"><?php esc_html_e( 'Choose from Media Library', 'flux-player' ); ?></button>
+				<td class="fxp-col-file">
+					<label class="screen-reader-text"><?php esc_html_e( 'Audio file URL', 'flux-player' ); ?></label>
+					<input type="url" class="widefat code" name="<?php echo esc_attr( $n ); ?>[url]" value="<?php echo esc_attr( $t['url'] ); ?>" data-field="url" placeholder="https://">
+					<button type="button" class="button-link" data-fxp-action="choose"><?php esc_html_e( 'Replace from Media Library', 'flux-player' ); ?></button>
+				</td>
+				<td class="fxp-col-actions">
 					<button type="button" class="button" data-fxp-action="up" aria-label="<?php esc_attr_e( 'Move up', 'flux-player' ); ?>">&uarr;</button>
 					<button type="button" class="button" data-fxp-action="down" aria-label="<?php esc_attr_e( 'Move down', 'flux-player' ); ?>">&darr;</button>
-					<button type="button" class="button-link-delete" data-fxp-action="remove"><?php esc_html_e( 'Remove', 'flux-player' ); ?></button>
+					<button type="button" class="button-link button-link-delete" data-fxp-action="remove"><?php esc_html_e( 'Remove', 'flux-player' ); ?></button>
 				</td>
 			</tr>
 			<?php
@@ -529,14 +536,25 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 			$o = self::get_options();
 			$n = FLUXPLAYER_OPTION;
 			?>
-			<div class="wrap">
+			<div class="wrap fxp-admin">
 				<h1><?php esc_html_e( 'Flux Player', 'flux-player' ); ?></h1>
-				<p><?php esc_html_e( 'A playlist music player. Add audio files below (pick them from the Media Library or paste a link), then show the player with the shortcode [flux_player], the Flux Player block, or the site-wide bar.', 'flux-player' ); ?></p>
+				<p><?php esc_html_e( 'A playlist music player. Add your tracks, then show the player where you want it.', 'flux-player' ); ?></p>
+				<?php settings_errors( FLUXPLAYER_OPTION ); ?>
 				<form method="post" action="options.php">
 					<?php settings_fields( 'flux_player_group' ); ?>
-					<h2><?php esc_html_e( 'Playlist', 'flux-player' ); ?></h2>
-					<table class="widefat striped" role="presentation" style="max-width:900px">
-						<tbody data-fxp-list data-max="<?php echo esc_attr( (string) FLUXPLAYER_MAX_TRACKS ); ?>" data-label-max="<?php esc_attr_e( 'A playlist can hold at most this many tracks.', 'flux-player' ); ?>" data-label-choose="<?php esc_attr_e( 'Choose audio files', 'flux-player' ); ?>" data-label-use="<?php esc_attr_e( 'Use these files', 'flux-player' ); ?>">
+
+					<h2 class="title"><?php esc_html_e( 'Playlist', 'flux-player' ); ?></h2>
+					<p class="description"><?php esc_html_e( 'The tracks play in this order. Upload a file or pick one you already uploaded; you can also paste a link to an audio file. MP3 works everywhere.', 'flux-player' ); ?></p>
+					<table class="widefat striped fxp-playlist">
+						<thead>
+							<tr>
+								<th scope="col" class="fxp-col-num">#</th>
+								<th scope="col"><?php esc_html_e( 'Track', 'flux-player' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Audio file', 'flux-player' ); ?></th>
+								<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'flux-player' ); ?></span></th>
+							</tr>
+						</thead>
+						<tbody data-fxp-list data-max="<?php echo esc_attr( (string) FLUXPLAYER_MAX_TRACKS ); ?>" data-label-max="<?php esc_attr_e( 'A playlist can hold at most this many tracks.', 'flux-player' ); ?>" data-label-choose="<?php esc_attr_e( 'Choose audio files', 'flux-player' ); ?>" data-label-use="<?php esc_attr_e( 'Add to playlist', 'flux-player' ); ?>">
 							<?php
 							foreach ( $o['tracks'] as $i => $t ) {
 								$this->track_row( $i, $t );
@@ -544,17 +562,19 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 							?>
 						</tbody>
 					</table>
-					<p>
-						<button type="button" class="button button-secondary" data-fxp-add><?php esc_html_e( 'Add from Media Library', 'flux-player' ); ?></button>
+					<p class="fxp-empty description" data-fxp-empty<?php echo empty( $o['tracks'] ) ? '' : ' hidden'; ?>><?php esc_html_e( 'No tracks yet. Choose "Upload or choose audio" to add your first one.', 'flux-player' ); ?></p>
+					<p class="fxp-add">
+						<button type="button" class="button button-primary" data-fxp-add><?php esc_html_e( 'Upload or choose audio', 'flux-player' ); ?></button>
 						<button type="button" class="button" data-fxp-add-blank><?php esc_html_e( 'Add a link', 'flux-player' ); ?></button>
 					</p>
 					<template data-fxp-template>
 						<?php $this->track_row( '__INDEX__', array( 'url' => '', 'title' => '', 'artist' => '', 'id' => 0 ) ); ?>
 					</template>
 
+					<h2 class="title"><?php esc_html_e( 'Playback', 'flux-player' ); ?></h2>
 					<table class="form-table" role="presentation">
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Enable', 'flux-player' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Player', 'flux-player' ); ?></th>
 							<td><label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[enabled]" value="1" <?php checked( $o['enabled'], 1 ); ?>> <?php esc_html_e( 'Turn the player on', 'flux-player' ); ?></label></td>
 						</tr>
 						<tr>
@@ -565,16 +585,30 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="fxp-volume"><?php esc_html_e( 'Default volume', 'flux-player' ); ?></label></th>
-							<td><input id="fxp-volume" type="number" min="0" max="100" step="1" name="<?php echo esc_attr( $n ); ?>[volume]" value="<?php echo esc_attr( (string) $o['volume'] ); ?>"> <span class="description">%</span></td>
+							<th scope="row"><label for="fxp-volume"><?php esc_html_e( 'Starting volume', 'flux-player' ); ?></label></th>
+							<td><input id="fxp-volume" type="number" class="small-text" min="0" max="100" step="1" name="<?php echo esc_attr( $n ); ?>[volume]" value="<?php echo esc_attr( (string) $o['volume'] ); ?>"> <span class="description">%</span></td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Loop', 'flux-player' ); ?></th>
 							<td><label><input type="checkbox" name="<?php echo esc_attr( $n ); ?>[loop]" value="1" <?php checked( $o['loop'], 1 ); ?>> <?php esc_html_e( 'Start again after the last track', 'flux-player' ); ?></label></td>
 						</tr>
+					</table>
+
+					<h2 class="title"><?php esc_html_e( 'Look', 'flux-player' ); ?></h2>
+					<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><label for="fxp-accent"><?php esc_html_e( 'Accent colour', 'flux-player' ); ?></label></th>
-							<td><input id="fxp-accent" type="color" name="<?php echo esc_attr( $n ); ?>[accent]" value="<?php echo esc_attr( $o['accent'] ); ?>"></td>
+							<td><input id="fxp-accent" type="color" name="<?php echo esc_attr( $n ); ?>[accent]" value="<?php echo esc_attr( $o['accent'] ); ?>"> <span class="description"><?php esc_html_e( 'The playhead and the volume marker. Everything else follows the Flux Reel colours when that plugin is active.', 'flux-player' ); ?></span></td>
+						</tr>
+					</table>
+
+					<h2 class="title"><?php esc_html_e( 'Where it runs', 'flux-player' ); ?></h2>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><?php esc_html_e( 'On a page or post', 'flux-player' ); ?></th>
+							<td>
+								<p><?php esc_html_e( 'Use the shortcode', 'flux-player' ); ?> <code>[flux_player]</code> <?php esc_html_e( 'or add the Flux Player block (Media category).', 'flux-player' ); ?></p>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Site-wide bar', 'flux-player' ); ?></th>
@@ -584,10 +618,9 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 							</td>
 						</tr>
 					</table>
+					<div class="notice notice-info inline"><p><?php esc_html_e( 'Between pages: on themes that load pages with AJAX (Salient with page transitions, for example) the music keeps playing while visitors browse. On themes that reload the whole page there is a short gap, and the music resumes at the same track and position (the browser may need a click before the sound comes back).', 'flux-player' ); ?></p></div>
 					<?php submit_button(); ?>
 				</form>
-				<h2><?php esc_html_e( 'Keeping the music playing between pages', 'flux-player' ); ?></h2>
-				<p><?php esc_html_e( 'On themes that load pages with AJAX (Salient with page transitions, for example) the music never breaks while visitors browse. On themes that reload the whole page there is a short gap between pages, and the music resumes at the same track and position (the browser may need a click before the sound comes back).', 'flux-player' ); ?></p>
 				<?php flux_family_render_card( 'Flux Player' ); ?>
 			</div>
 			<?php

@@ -61,6 +61,7 @@ function esc_url_raw( $u, $protocols = null ) {
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function add_settings_error( $a, $b, $m, $t = 'error' ) { $GLOBALS['t_settings_errors'][] = array( $a, $b, $m, $t ); }
 $GLOBALS['wp_version'] = '6.4';
+function settings_errors( $s = '' ) {}
 function esc_attr__( $s ) { return esc_attr( $s ); }
 function esc_attr_e( $s ) { echo esc_attr( $s ); }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }

@@ -1,0 +1,18 @@
+/* Flux Player settings page: the playlist as a native WordPress table. */
+.fxp-admin .fxp-playlist { max-width: 980px; margin-top: 8px; }
+.fxp-admin .fxp-playlist tbody { counter-reset: fxp-row; }
+.fxp-admin .fxp-row { counter-increment: fxp-row; }
+.fxp-admin .fxp-num::before { content: counter(fxp-row); }
+.fxp-admin .fxp-playlist .fxp-col-num { width: 36px; text-align: center; vertical-align: middle; }
+.fxp-admin .fxp-playlist .fxp-col-meta { width: 32%; }
+.fxp-admin .fxp-playlist .fxp-col-meta input { display: block; margin: 0 0 6px; }
+.fxp-admin .fxp-playlist .fxp-col-file input { display: block; margin: 0 0 6px; }
+.fxp-admin .fxp-playlist .fxp-col-actions { width: 190px; white-space: nowrap; vertical-align: middle; }
+.fxp-admin .fxp-playlist .fxp-col-actions .button { min-width: 32px; padding: 0 8px; }
+.fxp-admin .fxp-playlist .fxp-col-actions .button-link { margin-left: 8px; }
+.fxp-admin .fxp-empty { margin: 12px 0 0; }
+.fxp-admin .fxp-add { margin-top: 12px; }
+.fxp-admin .fxp-add .button { margin-right: 6px; }
+@media (max-width: 782px) {
+	.fxp-admin .fxp-playlist .fxp-col-actions { width: auto; white-space: normal; }
+}

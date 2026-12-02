@@ -71,11 +71,20 @@ function page(q, port) {
 	if (q.noengine) { scripts = scripts.replace(/<script[^>]*flux-player-engine-js-before[^>]*>[\s\S]*?<\/script>\s*/, "").replace(/<script[^>]*id='flux-player-engine-js'[^>]*><\/script>\s*/, ""); }
 	if (q.nojs) { scripts = ""; }
 	if (q.twice) { scripts = scripts.replace(/(<script[^>]*id='flux-player-engine-js'[^>]*><\/script>)/, "$1$1"); }
-	if (q.nocss) { r.styles = ""; }
 	var body = q.body !== undefined ? q.body : '<div id="header-outer">Header</div><main id="content" style="padding:80px 20px 200px">' + r.shortcode + "<p>Page text</p></main>";
 	return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>fixture</title>" +
 		(q.css ? "<style>" + HOST_CSS + "</style>" : "<style>body{margin:0;background:#222;color:#eee}</style>") +
-		r.styles + (q.pre ? "<script>" + q.pre + "</script>" : "") + "</head><body data-form-style=\"default\">" + body + r.bar + scripts + "</body></html>";
+		(q.nocss ? "" : r.styles) + (q.pre ? "<script>" + q.pre + "</script>" : "") + "</head><body data-form-style=\"default\">" + body + r.bar + scripts + "</body></html>";
+}
+
+function adminPage(q, port) {
+	var opts = q.cfg ? JSON.parse(q.cfg) : { tracks: [] };
+	var r = cp.spawnSync("php", [path.join(__dirname, "render.php"), JSON.stringify({ mode: "admin", options: opts })], { encoding: "utf8" });
+	if (r.status !== 0) { throw new Error("render.php failed: " + r.stderr + r.stdout); }
+	var html = JSON.parse(r.stdout).html;
+	// A stand-in for the WordPress media modal: choosing files returns window.__picked.
+	var fake = "window.__mode='';window.__opened=0;window.wp={media:function(o){var h={};return {on:function(e,f){h[e]=f;},open:function(){window.__opened++;if(h.open)h.open();if(h.select)h.select();},content:{mode:function(m){window.__mode=m;}},state:function(){return {get:function(){return {toJSON:function(){return window.__picked||[];}};}};}};}};";
+	return "<!doctype html><html><head><meta charset=\"utf-8\"><title>admin</title><link rel=\"stylesheet\" href=\"/assets/css/flux-player-admin.css\"><style>body{font:13px/1.4 -apple-system,Segoe UI,sans-serif;background:#f0f0f1;color:#3c434a;margin:0;padding:20px}.widefat{border:1px solid #c3c4c7;border-collapse:collapse;width:100%;background:#fff}.widefat th,.widefat td{padding:8px 10px;text-align:left;border-bottom:1px solid #f0f0f1}.widefat.striped tbody tr:nth-child(odd){background:#f6f7f7}.button{padding:0 10px;line-height:2;border:1px solid #2271b1;color:#2271b1;background:#f6f7f7;border-radius:3px}.button-primary{background:#2271b1;color:#fff}.widefat input,.large-text{box-sizing:border-box}.screen-reader-text{position:absolute;left:-9999px}</style></head><body>" + html + "<script>" + fake + "</script><script src=\"/assets/js/flux-player-admin.js\"></script></body></html>";
 }
 
 function create(port) {
@@ -87,6 +96,10 @@ function create(port) {
 				res.writeHead(200, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" });
 				res.end(page(u.query, port));
 			} catch (e) { res.writeHead(500); res.end(String(e)); }
+			return;
+		}
+		if (p === "/admin") {
+			try { res.writeHead(200, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" }); res.end(adminPage(u.query, port)); } catch (e) { res.writeHead(500); res.end(String(e)); }
 			return;
 		}
 		var m = /^\/audio\/([abc])\.wav$/.exec(p);

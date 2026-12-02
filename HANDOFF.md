@@ -3,7 +3,7 @@
 <!-- handoff:start -->
 ## START HERE: current status and how to resume (updated Dec 1, 2026)
 
-**Flux Player**, version **1.0.1**, repo `zeerebel/honest_mp3_player` (target name `flux-player`). Read this block, then `CLAUDE.md` (family rules and the 10-point checklist), then `DEBUGGING.md`.
+**Flux Player**, version **1.1.0**, repo `zeerebel/honest_mp3_player` (target name `flux-player`). Read this block, then `CLAUDE.md` (family rules and the 10-point checklist), then `DEBUGGING.md`.
 
 <!-- family:start -->
 ### Family context (siblings)

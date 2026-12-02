@@ -366,9 +366,9 @@ test("hostile theme CSS (global button rules, transitions): controls keep their 
 		return { bg: cs.backgroundColor, pad: cs.paddingLeft, radius: cs.borderTopLeftRadius, border: cs.borderTopWidth, w: Math.round(r.width), h: Math.round(r.height), shadow: cs.boxShadow, vbg: v.backgroundColor, vpad: v.paddingLeft };
 	});
 	eq(g.bg, "rgba(0, 0, 0, 0)", "transparent background");
-	eq(g.pad, "6px"); eq(g.border, "0px"); eq(g.radius, "0px"); eq(g.shadow, "none");
+	eq(g.pad, "8px"); eq(g.border, "0px"); eq(g.radius, "0px"); eq(g.shadow, "none");
 	near(g.w, 42, 2, "icon-sized button"); near(g.h, 42, 2);
-	eq(g.vbg, "rgba(0, 0, 0, 0)"); eq(g.vpad, "4px");
+	eq(g.vbg, "rgba(0, 0, 0, 0)"); eq(g.vpad, "6px");
 	await page.done();
 });
 
@@ -653,6 +653,55 @@ test("FP-23: with the stylesheet and the scripts both missing, the player markup
 	var page = await open({ nocss: "1", nojs: "1" });
 	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp-root]')).display"), "none");
 	await page.done();
+});
+
+
+/* ---------------- look and settings page ---------------- */
+test("look: flat like Flux Reel (no glass, glow, shadow or rounded corners) and it picks up the Reel colours", async function () {
+	var page = await open({});
+	ok(await ready(page));
+	var g = await page.evaluate(function () {
+		var r = document.querySelector("[data-fxp-root]"), cs = getComputedStyle(r), h = getComputedStyle(document.querySelector("[data-fxp=handle]"));
+		return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, filter: cs.backdropFilter || cs.webkitBackdropFilter || "none", handleShadow: h.boxShadow, handleRadius: h.borderTopLeftRadius, handleW: h.width, font: cs.fontFamily };
+	});
+	eq(g.bg, "rgb(10, 11, 13)", "the Reel background");
+	eq(g.radius, "0px"); eq(g.shadow, "none"); eq(g.handleShadow, "none"); eq(g.handleRadius, "0px"); eq(g.filter, "none");
+	eq(g.handleW, "1.5px", "the playhead is a hairline");
+	ok(/mono|Menlo|Consolas/i.test(g.font), "a mono face for the timecode: " + g.font);
+	await page.evaluate("document.documentElement.style.setProperty('--fxr-bg','#112233');document.documentElement.style.setProperty('--fxr-text','#ddeeff')");
+	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp-root]')).backgroundColor"), "rgb(17, 34, 51)", "follows --fxr-bg when Flux Reel is active");
+	await page.done();
+});
+
+test("settings page: add from the media library, reorder, remove, keep the field names in step, enforce the limit", async function () {
+	var browser = await launch("allowed");
+	var context = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+	var page = await context.newPage();
+	var errors = [];
+	page.on("pageerror", function (e) { errors.push(e.message); });
+	var alerts = [];
+	page.on("dialog", function (d) { alerts.push(d.message()); d.dismiss(); });
+	await page.goto(BASE + "/admin?cfg=" + encodeURIComponent(JSON.stringify({ tracks: [] })));
+	ok(await page.evaluate("!document.querySelector('[data-fxp-empty]').hidden"), "empty state shown for an empty playlist");
+	await page.evaluate("window.__picked=[{id:11,url:'https://x.test/a.mp3',title:'First',meta:{artist:'Ann'}},{id:12,url:'https://x.test/b.mp3',title:'Second',authorName:'Bob'}]");
+	await page.click("[data-fxp-add]");
+	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 2, "two files chosen: two rows");
+	eq(await page.evaluate("window.__mode"), "upload", "with an empty playlist the modal opens on the upload tab");
+	ok(await page.evaluate("document.querySelector('[data-fxp-empty]').hidden"), "empty state hidden");
+	eq(await page.evaluate("Array.prototype.map.call(document.querySelectorAll('[data-field=title]'),function(i){return i.value+'/'+i.name;}).join()"), "First/flux_player_options[tracks][0][title],Second/flux_player_options[tracks][1][title]");
+	eq(await page.evaluate("document.querySelectorAll('[data-field=artist]')[1].value"), "Bob", "artist from the file's author when it has no artist tag");
+	await page.locator("[data-fxp-action='down']").first().click();
+	eq(await page.evaluate("Array.prototype.map.call(document.querySelectorAll('[data-field=title]'),function(i){return i.value+'/'+i.name.match(/\\[(\\d)\\]/)[1];}).join()"), "Second/0,First/1", "moving keeps the numbering in step with the screen");
+	await page.click("[data-fxp-add-blank]");
+	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 3);
+	await page.locator("[data-fxp-action='remove']").nth(1).click();
+	eq(await page.evaluate("Array.prototype.map.call(document.querySelectorAll('[data-field=url]'),function(i){return i.name.match(/\\[(\\d)\\]/)[1];}).join()"), "0,1", "removing renumbers");
+	eq(await page.evaluate("getComputedStyle(document.querySelector('[data-fxp-row]')).counterIncrement"), "fxp-row 1", "the row number is drawn by a CSS counter, so it always follows the order");
+	for (var i = 0; i < 60; i++) { await page.click("[data-fxp-add-blank]"); }
+	eq(await page.evaluate("document.querySelectorAll('[data-fxp-row]').length"), 50, "never more than the limit");
+	ok(alerts.length >= 1 && /at most/.test(alerts[0]), "the owner is told why");
+	eq(errors, [], "no script errors");
+	await context.close();
 });
 
 /* ---------------- runner ---------------- */

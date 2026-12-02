@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+- Player look follows Flux Reel (`--fxr-bg`, `--fxr-text`, `--fxr-muted`, `--fxr-line`, `--fxr-serif`, `--fxr-tc` are read when present, with the same fallbacks): flat surface, 1px rules, serif title, mono uppercase artist and timecode, ruler timeline with a 1.5px playhead and flag, square controls, no backdrop blur, glow, shadow or radius. The bar is one row. Markup: `cur` moved into the time row and `fxp-head` added; all `data-fxp` hooks are unchanged.
+- Settings page in the family order (Playlist, Playback, Look, Where it runs) with native WordPress components. Playlist rows have a CSS-counter number, title and artist, the file URL with "Replace from Media Library", and up/down/remove. An empty-state line shows for an empty playlist, and "Upload or choose audio" opens the media modal on its upload tab in that case. `assets/css/flux-player-admin.css` is enqueued on that screen only.
+- Default accent `#FF4B33` (saved colours are untouched).
+- Tests: a look test (flat, Reel colours picked up) and a settings-page test that drives `flux-player-admin.js` against a stand-in for the media modal (add, reorder, remove, renumber, 50-row limit, empty state, upload-tab mode).
+
 ## 1.0.1
 Outside audit of 1.0.0 (FP-01..FP-23); each finding checked against the code first, tests `FP-nn` in `tests/browser.test.js` and `tests/php-harness.php`.
 - Engine: visitor intent is kept apart from what the browser allows. `fxp-playing` is `1` when music is on and `0` only on an explicit pause or when the playlist ends without loop; a refused autoplay or a page unload never writes it (FP-01, FP-02). Without a saved choice the Autoplay setting decides. The engine now starts on pages without a player when music should be on.

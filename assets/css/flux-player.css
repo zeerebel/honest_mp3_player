@@ -1,53 +1,70 @@
 /*
- * Flux Player. The player UI is hidden until flux-player-controller.js has bound it to a running engine
- * (it sets data-fxp-ready and removes the hidden attribute), so without JavaScript nothing dead is shown. Colours come from the CSS variables
- * below; --fxp-accent and --fxp-glow are set inline from the plugin settings.
+ * Flux Player. Same visual language as Flux Reel: flat dark surface, hairline rules, a mono timecode, a ruler with a
+ * playhead, one accent colour, no glass, glow or rounded corners. When Flux Reel is active its colour variables
+ * (--fxr-bg, --fxr-text, --fxr-muted, --fxr-line, --fxr-serif, --fxr-tc) are picked up, so the player matches it.
+ *
+ * The player is hidden until flux-player-controller.js has bound it to a running engine (it sets data-fxp-ready and
+ * removes the hidden attribute), so without JavaScript nothing dead is shown. --fxp-accent is set inline from the
+ * plugin settings.
  */
 .fxp-root {
-	--fxp-accent: #e03030;
-	--fxp-glow: rgba(224, 48, 48, 0.55);
-	--fxp-text: rgba(255, 255, 255, 0.95);
-	--fxp-subtext: rgba(255, 255, 255, 0.6);
-	--fxp-track: rgba(255, 255, 255, 0.22);
-	--fxp-fill: rgba(255, 255, 255, 0.85);
+	--fxp-bg: var(--fxr-bg, #0A0B0D);
+	--fxp-text: var(--fxr-text, #E9E6DF);
+	--fxp-muted: var(--fxr-muted, #9EA1A6);
+	--fxp-line: var(--fxr-line, #2B2E33);
+	--fxp-accent: #FF4B33;
+	--fxp-serif: var(--fxr-serif, "Cormorant Garamond", Georgia, "Times New Roman", serif);
+	--fxp-mono: var(--fxr-tc, "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace);
+	--fxp-ease: cubic-bezier(0.22, 0.61, 0.2, 1);
 
 	display: none;
 	box-sizing: border-box;
-	max-width: 480px;
-	margin: 0 auto;
-	border-radius: 20px;
-	font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+	max-width: 520px;
+	margin: 24px 0;
+	border: 1px solid var(--fxp-line);
+	background: var(--fxp-bg);
+	color: var(--fxp-text);
+	font-family: var(--fxp-mono);
+	font-size: 12px;
+	line-height: 1.4;
 	-webkit-user-select: none;
 	user-select: none;
 }
 .fxp-root[data-fxp-ready] { display: block; }
 .fxp-root *, .fxp-root *::before, .fxp-root *::after { box-sizing: border-box; }
 
-.fxp-body { padding: 32px 28px 26px; }
-.fxp-info { text-align: center; margin-bottom: 24px; }
+.fxp-body { padding: 20px 24px 14px; }
+.fxp-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.fxp-info { min-width: 0; text-align: left; }
 .fxp-root .fxp-title {
-	margin: 0 0 5px;
-	padding: 0;
-	color: var(--fxp-text);
-	font-size: 17px;
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	line-height: 1.3;
-	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-}
-.fxp-root .fxp-artist {
 	margin: 0;
 	padding: 0;
-	color: var(--fxp-subtext);
-	font-size: 12px;
+	overflow: hidden;
+	color: var(--fxp-text);
+	font-family: var(--fxp-serif);
+	font-size: 24px;
+	font-weight: 300;
+	line-height: 1.2;
+	letter-spacing: 0;
+	text-overflow: ellipsis;
+	text-transform: none;
+	white-space: nowrap;
+}
+.fxp-root .fxp-artist {
+	margin: 6px 0 0;
+	padding: 0;
+	overflow: hidden;
+	color: var(--fxp-muted);
+	font-size: 11px;
 	letter-spacing: 0.12em;
 	line-height: 1.3;
+	text-overflow: ellipsis;
 	text-transform: uppercase;
-	text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+	white-space: nowrap;
 }
 .fxp-root .fxp-artist:empty { display: none; }
 
-.fxp-controls { display: flex; align-items: center; justify-content: center; gap: 44px; margin-bottom: 24px; }
+.fxp-controls { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; }
 
 /* Buttons: reset what a theme's global button rules add (Salient styles body[data-form-style] button). */
 .fxp-root button.fxp-btn,
@@ -62,130 +79,112 @@
 	min-width: 0;
 	min-height: 0;
 	margin: 0;
-	padding: 6px;
+	padding: 8px;
 	border: 0;
 	border-radius: 0;
 	background: none;
 	box-shadow: none;
-	color: rgba(255, 255, 255, 0.88);
+	color: var(--fxp-muted);
 	font: inherit;
 	line-height: 1;
+	text-shadow: none;
 	text-transform: none;
 	letter-spacing: normal;
 	cursor: pointer;
-	outline-offset: 2px;
 	-webkit-tap-highlight-color: transparent;
-	filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.45));
-	transition: color 0.15s ease, transform 0.15s ease;
+	transition: color 0.3s var(--fxp-ease);
 }
 .fxp-root button.fxp-btn:hover,
-.fxp-root button.fxp-btn:focus-visible { background: none; color: #fff; transform: scale(1.12); }
-.fxp-root button.fxp-vol-btn { padding: 4px; color: rgba(255, 255, 255, 0.8); }
+.fxp-root button.fxp-btn:focus-visible,
 .fxp-root button.fxp-vol-btn:hover,
 .fxp-root button.fxp-vol-btn:focus-visible,
-.fxp-root button.fxp-vol-btn.is-open { background: none; color: #fff; transform: scale(1.1); }
+.fxp-root button.fxp-vol-btn.is-open { background: none; color: var(--fxp-text); }
+.fxp-root button.fxp-btn-play { color: var(--fxp-text); }
+.fxp-root button:focus-visible { outline: 2px solid var(--fxp-accent); outline-offset: 0; }
 .fxp-root button svg { display: block; fill: currentColor; }
-.fxp-root .fxp-btn-prev svg, .fxp-root .fxp-btn-next svg { width: 22px; height: 22px; }
-.fxp-root .fxp-btn-play svg { width: 30px; height: 30px; }
-.fxp-root .fxp-vol-btn svg { width: 20px; height: 20px; }
+.fxp-root .fxp-btn-prev svg, .fxp-root .fxp-btn-next svg { width: 20px; height: 20px; }
+.fxp-root .fxp-btn-play svg { width: 26px; height: 26px; }
+.fxp-root button.fxp-vol-btn { padding: 6px; }
+.fxp-root .fxp-vol-btn svg { width: 18px; height: 18px; }
 
-.fxp-cur,
-.fxp-time {
-	color: var(--fxp-subtext);
-	font-size: 12px;
-	letter-spacing: 0.05em;
-	font-variant-numeric: tabular-nums;
-	text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-.fxp-cur { min-width: 36px; text-align: left; }
-
+/* The timeline is a ruler with a playhead, like the footer reel. */
 .fxp-scrubber {
 	position: relative;
 	display: flex;
-	align-items: center;
-	height: 24px;
-	margin-bottom: 10px;
+	align-items: flex-end;
+	height: 34px;
+	margin-top: 12px;
 	cursor: pointer;
 	touch-action: none;
 	direction: ltr;   /* a timeline always runs left to right */
 	-webkit-tap-highlight-color: transparent;
 }
 .fxp-scrubber:focus-visible, .fxp-vol-scrubber:focus-visible { outline: 2px solid var(--fxp-accent); outline-offset: 2px; }
-.fxp-track { position: relative; width: 100%; height: 2px; border-radius: 2px; background: var(--fxp-track); }
-.fxp-fill { position: absolute; top: 0; left: 0; width: 0; height: 100%; border-radius: 2px; background: var(--fxp-fill); pointer-events: none; }
+.fxp-track {
+	position: relative;
+	width: 100%;
+	height: 16px;
+	border-bottom: 1.5px solid var(--fxp-line);
+	background:
+		repeating-linear-gradient(to right, var(--fxp-line) 0 1px, transparent 1px 8px) bottom / 100% 6px no-repeat,
+		repeating-linear-gradient(to right, var(--fxp-line) 0 1px, transparent 1px 48px) bottom / 100% 14px no-repeat;
+}
+.fxp-fill { position: absolute; bottom: -1.5px; left: 0; width: 0; height: 1.5px; background: var(--fxp-text); pointer-events: none; }
 .fxp-handle {
 	position: absolute;
-	top: 50%;
+	top: -12px;
+	bottom: -1.5px;
 	left: 0;
-	width: 13px;
-	height: 13px;
-	border-radius: 50%;
+	width: 1.5px;
 	background: var(--fxp-accent);
-	box-shadow: 0 0 8px var(--fxp-glow);
-	transform: translate(-50%, -50%);
+	transform: translateX(-50%);
 	pointer-events: none;
 }
+.fxp-handle::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: -4.25px;
+	border: 5px solid transparent;
+	border-top: 7px solid var(--fxp-accent);
+	border-bottom: 0;
+}
 
-.fxp-time { display: flex; align-items: center; justify-content: flex-end; }
-.fxp-time-right { display: flex; align-items: center; gap: 12px; }
+.fxp-time { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--fxp-muted); font-size: 12px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.fxp-time-right { display: flex; align-items: center; gap: 10px; }
 .fxp-vol-wrap { position: relative; display: flex; align-items: center; }
 
 .fxp-vol-pop {
 	position: absolute;
-	bottom: calc(100% + 12px);
-	left: 50%;
+	right: -6px;
+	bottom: calc(100% + 8px);
 	z-index: 10;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 10px;
-	padding: 16px 0 14px;
-	border: 1px solid rgba(255, 255, 255, 0.1);
-	border-radius: 14px;
-	background: rgba(0, 0, 0, 0.5);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-	-webkit-backdrop-filter: blur(14px);
-	backdrop-filter: blur(14px);
+	padding: 14px 10px 12px;
+	border: 1px solid var(--fxp-line);
+	background: var(--fxp-bg);
 	opacity: 0;
 	visibility: hidden;   /* closed: out of the tab order and the accessibility tree, after the fade-out */
 	pointer-events: none;
-	transform: translateX(-50%) translateY(8px) scale(0.92);
-	transform-origin: bottom center;
-	transition: opacity 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s linear 0.22s;
+	transform: translateY(6px);
+	transition: opacity 0.3s var(--fxp-ease), transform 0.3s var(--fxp-ease), visibility 0s linear 0.3s;
 }
-.fxp-vol-pop.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); transition-delay: 0s; }
-.fxp-vol-pop::after {
-	content: "";
-	position: absolute;
-	top: 100%;
-	left: 50%;
-	border: 6px solid transparent;
-	border-top-color: rgba(0, 0, 0, 0.5);
-	transform: translateX(-50%);
-}
-.fxp-vol-pct { min-width: 30px; color: var(--fxp-subtext); font-size: 11px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-align: center; }
-.fxp-vol-scrubber { position: relative; display: flex; justify-content: center; width: 22px; height: 110px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.fxp-vol-track { position: relative; width: 4px; height: 100%; border-radius: 4px; background: var(--fxp-track); }
-.fxp-vol-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 80%; border-radius: 4px; background: var(--fxp-fill); pointer-events: none; }
-.fxp-vol-handle {
-	position: absolute;
-	bottom: 80%;
-	left: 50%;
-	width: 13px;
-	height: 13px;
-	border-radius: 50%;
-	background: var(--fxp-accent);
-	box-shadow: 0 0 8px var(--fxp-glow);
-	transform: translate(-50%, 50%);
-	pointer-events: none;
-}
+.fxp-vol-pop.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
+.fxp-vol-pct { min-width: 24px; color: var(--fxp-muted); font-size: 11px; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; text-align: center; }
+.fxp-vol-scrubber { position: relative; display: flex; justify-content: center; width: 22px; height: 100px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.fxp-vol-track { position: relative; width: 1.5px; height: 100%; background: var(--fxp-line); }
+.fxp-vol-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 80%; background: var(--fxp-text); pointer-events: none; }
+.fxp-vol-handle { position: absolute; bottom: 80%; left: 50%; width: 14px; height: 1.5px; background: var(--fxp-accent); transform: translate(-50%, 50%); pointer-events: none; }
 
-/* The track could not be loaded: dim the player, the visitor can still try the next track. */
+/* The track could not be loaded: the title and ruler are dimmed, the visitor can still try the next track. */
 .fxp-root[data-fxp-state="error"] .fxp-title,
-.fxp-root[data-fxp-state="error"] .fxp-track { opacity: 0.5; }
+.fxp-root[data-fxp-state="error"] .fxp-track { opacity: 0.45; }
 
-/* Site-wide bar fixed to the bottom of the viewport. Below the WordPress admin bar (99999) and the
-   Flux Scroll Progress bar (99998). */
+/* Site-wide bar fixed to the bottom of the viewport: one row. Below the WordPress admin bar (99999) and the Flux
+   Scroll Progress bar (99998), above the Flux Reel header (about 99000). */
 .fxp-root.fxp-bar {
 	position: fixed;
 	right: 0;
@@ -194,29 +193,28 @@
 	z-index: 99200;
 	max-width: none;
 	margin: 0;
-	border-radius: 0;
-	background: rgba(12, 12, 14, 0.78);
-	-webkit-backdrop-filter: blur(14px);
-	backdrop-filter: blur(14px);
+	border-width: 1px 0 0;
 	padding-bottom: env(safe-area-inset-bottom, 0);
 }
-.fxp-root.fxp-bar[data-fxp-ready] { display: block; }
-.fxp-bar .fxp-body { display: flex; align-items: center; gap: 22px; padding: 10px 18px; }
-.fxp-bar .fxp-info { flex: 0 1 220px; min-width: 0; margin: 0; text-align: left; }
-.fxp-bar .fxp-title, .fxp-bar .fxp-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fxp-bar .fxp-controls { flex: 0 0 auto; gap: 16px; margin: 0; }
-.fxp-bar .fxp-scrubber { flex: 1 1 auto; min-width: 60px; margin: 0; }
-.fxp-bar .fxp-time { flex: 0 0 auto; }
-.fxp-bar .fxp-vol-pop { bottom: calc(100% + 18px); }
+.fxp-bar .fxp-body { display: flex; align-items: center; gap: 24px; padding: 6px 20px; }
+.fxp-bar .fxp-head, .fxp-bar .fxp-time { display: contents; }
+.fxp-bar .fxp-info { flex: 0 1 240px; min-width: 0; }
+.fxp-bar .fxp-title { font-size: 18px; }
+.fxp-bar .fxp-artist { margin-top: 3px; }
+.fxp-bar .fxp-controls { order: 1; }
+.fxp-bar .fxp-cur { order: 2; min-width: 38px; }
+.fxp-bar .fxp-scrubber { order: 3; flex: 1 1 auto; min-width: 60px; margin: 0; height: 30px; }
+.fxp-bar .fxp-time-right { order: 4; }
+.fxp-bar .fxp-vol-pop { bottom: calc(100% + 14px); }
 @media (max-width: 600px) {
-	.fxp-bar .fxp-body { gap: 10px; padding: 8px 12px; }
+	.fxp-bar .fxp-body { gap: 10px; padding: 4px 12px; }
 	.fxp-bar .fxp-info { flex-basis: 90px; }
-	.fxp-bar .fxp-cur, .fxp-bar .fxp-btn-prev { display: none; }
-	.fxp-bar .fxp-controls { gap: 8px; }
+	.fxp-bar .fxp-title { font-size: 15px; }
+	.fxp-bar .fxp-cur, .fxp-bar .fxp-btn-prev, .fxp-bar .fxp-dur { display: none; }
 }
 
 /* When the bar asks for room, the page gets bottom padding as tall as the bar (set by the script). */
-html[data-fxp-bar-space] body { padding-bottom: var(--fxp-bar-height, 64px); }
+html[data-fxp-bar-space] body { padding-bottom: var(--fxp-bar-height, 56px); }
 
 @media (prefers-reduced-motion: reduce) {
 	.fxp-root button.fxp-btn, .fxp-root button.fxp-vol-btn, .fxp-vol-pop { transition: none; }

@@ -26,6 +26,9 @@
 		return true;
 	}
 
+	var empty = doc.querySelector("[data-fxp-empty]");
+	function showEmpty() { if (empty) { empty.hidden = rows().length > 0; } }
+
 	function addRow(values) {
 		if (full()) { return null; }
 		var holder = doc.createElement("tbody");
@@ -41,6 +44,7 @@
 			});
 		}
 		renumber();
+		showEmpty();
 		return row;
 	}
 
@@ -70,6 +74,10 @@
 				});
 			});
 		});
+		// With an empty playlist the first thing wanted is an upload: open the modal on its upload tab.
+		frame.on("open", function () {
+			try { if (!rows().length && frame.content && frame.content.mode) { frame.content.mode("upload"); } } catch (e) { /* the library tab is fine too */ }
+		});
 		frame.open();
 	}
 
@@ -83,7 +91,7 @@
 		e.preventDefault();
 		var row = btn.closest("[data-fxp-row]");
 		var action = btn.getAttribute("data-fxp-action");
-		if (action === "remove") { row.parentNode.removeChild(row); }
+		if (action === "remove") { row.parentNode.removeChild(row); showEmpty(); }
 		else if (action === "up" && row.previousElementSibling) { list.insertBefore(row, row.previousElementSibling); }
 		else if (action === "down" && row.nextElementSibling) { list.insertBefore(row.nextElementSibling, row); }
 		else if (action === "choose") { pick(row); return; }

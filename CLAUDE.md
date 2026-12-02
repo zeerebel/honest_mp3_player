@@ -2,7 +2,7 @@
 
 This file is read automatically by Claude Code at the start of a session. Read it fully, then `HANDOFF.md` (START HERE block) and `DEBUGGING.md`.
 
-- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.0.1  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
+- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.1.0  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
 
 ## What this is
 
@@ -23,8 +23,11 @@ A playlist music player. The owner picks MP3 files from the Media Library or pas
 
 `includes/flux-family/loader.php` and `core.php` (kit 1.0.1), `tests/test-family-kit.php`, `FAMILY.md` (read it). Wired in `flux-player.php` (offer + register, slug `flux-player`, **group `ui`, not `cursor`**: it draws no cursor). Card at the end of Settings > Flux Player. Admin-only. **Do not edit the copied kit: edit it in the hub (`flux-family`) and sync it.** The kit's dashboard catalogue does not list Flux Player yet (a kit change for the hub).
 
-## Current state (1.0.1)
+## Current state (1.1.0)
 
+1.1.0 is the family look: the player follows Flux Reel (flat dark surface, hairlines, mono timecode, ruler with playhead, one accent; no glass, glow or radius) and the settings page uses the family section order with native WordPress components. The admin JS is browser-tested against a stand-in `wp.media`; the real media modal, block editor and settings screen were not run in WordPress.
+
+1.0.1 (outside audit):
 1.0.1 follows an outside audit (FP-01..FP-23, tests `FP-nn`): visitor intent (`fxp-playing`) is kept apart from what the browser allows, the engine owns every playback command (`play`, `pause`, `seek`, `setVolume`, `next`, `prev`, `goTo`) and the controller only sends commands and draws state, older play() promises stand down (generation counter), real gestures unlock sound and weak ones are verified, controller binding is registry-based and rolled back on failure, observer only reacts to player nodes, pointer drags are per pointer id. First release (1.0.0): built from the client snippet without changing its behaviour (persistent audio object, muted-autoplay flow, sessionStorage restore, engine/UI split). New: playlist (prev/next/ended/loop), Media Library picker, shortcode, block, bar, settings page, keyboard access, hostile-theme CSS resets.
 
 ## Open items and unverified claims
@@ -61,7 +64,7 @@ This repo is one member of the **Flux family** of WordPress plugins by the same 
 | Flux Pin | [`zeerebel/flux-pin`](https://github.com/zeerebel/flux-pin) | scroll | 1.0.1 | Pinned scroll scenes and horizontal-scroll galleries; builds on Flux Core |
 | Flux Magnetic | [`zeerebel/flux-magnetic`](https://github.com/zeerebel/flux-magnetic) | ui | 1.0.1 | Magnetic hover: elements ease toward the pointer and spring back; builds on Flux Core |
 | Flux Distort | [`zeerebel/flux-distort`](https://github.com/zeerebel/flux-distort) | visual | 1.0.1 | WebGL hover distortion for images; builds on Flux Core |
-| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.0.1 | Playlist music player that keeps playing between pages |
+| **Flux Player (you)** | [`zeerebel/honest_mp3_player`](https://github.com/zeerebel/honest_mp3_player) (built from the honest_mp3_player client snippet; rename the repo to `flux-player`) | ui | 1.1.0 | Playlist music player that keeps playing between pages |
 
 Not in the family:
 - `super-duper-cursor-v2.0.4a`: GSAP edition of the dual cursor (3.0.x). **Not in the family:** superseded, archive recommended. Never run it next to `super-duper-cursor` (same function names, fatal).
