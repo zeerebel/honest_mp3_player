@@ -2,7 +2,7 @@
 
 This file is read automatically by Claude Code at the start of a session. Read it fully, then `HANDOFF.md` (START HERE block) and `DEBUGGING.md`.
 
-- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.1.0  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
+- **Repo:** `zeerebel/honest_mp3_player` (target name `flux-player`)  **Version:** 1.1.1  **Open draft PR:** none yet (see HANDOFF.md for push/PR status)
 
 ## What this is
 
