@@ -171,7 +171,7 @@ $GLOBALS['t_options']['flux_player_options'] = $saved;
 $raw   = "<script id='flux-player-engine-js-before'>window.FluxPlayerSettings={};</script>\n<script src='/e.js' id='flux-player-engine-js' defer data-wp-strategy='defer'></script>";
 $tag   = $fx->script_tag( $raw, 'flux-player-engine' );
 $src   = preg_match( '/<script[^>]*src=[^>]*>/', $tag, $m ) ? $m[0] : '';
-$attrs = array( 'data-no-optimize="1"', 'data-no-defer="1"', 'data-cfasync="false"', 'data-nowprocket', 'data-pagespeed-no-defer', 'data-no-minify' );
+$attrs = array( 'data-no-optimize="1"', 'data-no-defer="1"', 'data-noptimize="1"', 'data-cfasync="false"', 'data-nowprocket', 'data-pagespeed-no-defer', 'data-no-minify' );
 $all   = true;
 foreach ( $attrs as $a ) { if ( 2 !== substr_count( $tag, $a ) ) { $all = false; } }
 check( 'engine script tags (inline and src) carry all six optimizer opt-outs', $all, $tag );

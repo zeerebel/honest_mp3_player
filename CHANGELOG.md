@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Optimizer opt-outs now also carry `data-noptimize="1"` (Autoptimize's documented script attribute; confirmed in its source) so every Flux plugin sends the same set.
+
 ## 1.1.1
 Second outside audit of 1.1.0 (FQ-01..FQ-28); each finding checked against the code first, tests `FQ-nn` in `tests/browser.test.js` and `tests/php-harness.php` (all but FQ-27 failed on the old code).
 - Engine: autoplay decisions are tied to the moment they were made, so Next pressed before the first track is playable cannot be followed by a stale start (FQ-01). `play()` no longer writes "music is on"; `fxp-playing` is written when playback really starts (FQ-21). The unmuted sound is confirmed only when the position moves after the unmute (FQ-03). The track index is saved next to its address so the same file twice resumes the right entry (FQ-05), a seek is saved at once (FQ-06), the address is saved at start-up (FQ-22). A failed track is retried by Play and the error look stays until it plays (FQ-23).

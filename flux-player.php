@@ -258,7 +258,7 @@ if ( ! class_exists( 'Flux_Player', false ) ) {
 		}
 
 		private function optout_attrs() {
-			return array( 'data-no-optimize="1"', 'data-no-defer="1"', 'data-cfasync="false"', 'data-nowprocket', 'data-pagespeed-no-defer', 'data-no-minify' );
+			return array( 'data-no-optimize="1"', 'data-no-defer="1"', 'data-noptimize="1"', 'data-cfasync="false"', 'data-nowprocket', 'data-pagespeed-no-defer', 'data-no-minify' );
 		}
 
 		private function ours( $handle ) {
