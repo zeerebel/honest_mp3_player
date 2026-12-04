@@ -16,3 +16,7 @@
 @media (max-width: 782px) {
 	.fxp-admin .fxp-playlist .fxp-col-actions { width: auto; white-space: normal; }
 }
+
+/* Stacked checkbox rows: keep a little air between a wrapped label and the next row (narrow screens) */
+.fxp-admin .form-table td > label { display: block; margin: 0 0 8px; line-height: 1.5; }
+.fxp-admin .form-table td > label:last-child { margin-bottom: 0; }

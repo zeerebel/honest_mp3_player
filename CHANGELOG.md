@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Settings page: a little space between stacked checkbox rows, so a wrapped label no longer crowds the row below on a phone.
 - Optimizer opt-outs now also carry `data-noptimize="1"` (Autoptimize's documented script attribute; confirmed in its source) so every Flux plugin sends the same set.
 
 ## 1.1.1
