@@ -43,7 +43,7 @@ define( 'FLUXPLAYER_MAX_TRACKS', 50 );
 // Do not edit includes/flux-family/: change the kit in the family hub and sync it.
 // Group "ui", not "cursor": this plugin draws no cursor, so the kit's one-cursor warning must never count it.
 require_once __DIR__ . '/includes/flux-family/loader.php';
-flux_family_offer( '1.0.1', __DIR__ . '/includes/flux-family/core.php' );
+flux_family_offer( '1.0.2', __DIR__ . '/includes/flux-family/core.php' );
 flux_family_register(
 	array(
 		'slug'         => 'flux-player',

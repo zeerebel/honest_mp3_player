@@ -438,10 +438,10 @@ test("FP-01: a pause by the visitor survives a reload, even with autoplay on", a
 
 test("FP-01: leaving a page before the browser allowed any sound does not count as a pause", async function () {
 	var page = await open({ cfg: cfg({ autoplay: 1 }) }, { policy: "blocked" });
-	ok(await ready(page));
-	ok(await until(page, "window.FluxPlayer.autoMuted === true", 5000));
+	ok(await ready(page), "FP-01b: the player is ready on the first page");
+	ok(await until(page, "window.FluxPlayer.autoMuted === true", 5000), "FP-01b: first page falls back to muted autoplay");
 	await page.reload({ waitUntil: "load" });
-	ok(await ready(page));
+	ok(await ready(page), "FP-01b: the player is ready after the reload");
 	ok(await until(page, "window.FluxPlayer.autoMuted === true || (window.FluxPlayer.audio && !window.FluxPlayer.audio.paused)", 5000), "autoplay is attempted again on the next page");
 	await page.done();
 });
