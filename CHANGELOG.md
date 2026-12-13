@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Uninstall guard corrected (outside review FF-01): this copy is now recognised by its own folder, not by `WP_UNINSTALL_PLUGIN`. A bulk delete uninstalls several plugins in one request and that constant keeps the first plugin's name, so the guard could skip cleanup for every other plugin in the batch; and a copy whose files were already deleted in the same bulk delete (the plugin list is cached) no longer blocks cleanup. `flux-family/tests/test-uninstall-guards.php` now covers both (68 checks).
 - Settings page: a little space between stacked checkbox rows, so a wrapped label no longer crowds the row below on a phone.
 - Optimizer opt-outs now also carry `data-noptimize="1"` (Autoptimize's documented script attribute; confirmed in its source) so every Flux plugin sends the same set.
 

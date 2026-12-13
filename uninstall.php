@@ -10,9 +10,21 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 // Another copy of the plugin (a leftover folder, a manual re-upload) shares this option. Deleting one copy must not
 // wipe the settings of the copy that stays, so cleanup only runs when no other copy is installed.
+// This copy is recognised by its own location, not by WP_UNINSTALL_PLUGIN: a bulk delete uninstalls several plugins
+// in one request and that constant keeps the name of the first one. A listed copy whose files are already gone (the
+// plugin list is cached during a bulk delete) does not count.
 if ( function_exists( 'get_plugins' ) || ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) && ( include_once ABSPATH . 'wp-admin/includes/plugin.php' ) ) ) {
-	foreach ( array_keys( (array) get_plugins() ) as $flux_player_file ) {
-		if ( 'flux-player.php' === basename( $flux_player_file ) && WP_UNINSTALL_PLUGIN !== $flux_player_file ) {
+	$flux_player_self = realpath( __DIR__ . '/flux-player.php' );
+	foreach ( array_keys( (array) get_plugins() ) as $flux_player_copy_file ) {
+		if ( 'flux-player.php' !== basename( $flux_player_copy_file ) ) {
+			continue;
+		}
+		if ( defined( 'WP_PLUGIN_DIR' ) ) {
+			$flux_player_copy_path = realpath( WP_PLUGIN_DIR . '/' . $flux_player_copy_file );
+			if ( $flux_player_copy_path && $flux_player_copy_path !== $flux_player_self ) {
+				return;
+			}
+		} elseif ( WP_UNINSTALL_PLUGIN !== $flux_player_copy_file ) {
 			return;
 		}
 	}
