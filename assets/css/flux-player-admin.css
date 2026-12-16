@@ -20,3 +20,8 @@
 /* Stacked checkbox rows: keep a little air between a wrapped label and the next row (narrow screens) */
 .fxp-admin .form-table td > label { display: block; margin: 0 0 8px; line-height: 1.5; }
 .fxp-admin .form-table td > label:last-child { margin-bottom: 0; }
+
+/* "Remove" on the tinted playlist rows: core's #d63638 is 4.4:1 there; core's own hover red passes AA (4.5:1). */
+.fxp-col-actions .button-link-delete { color: #b32d2e; }
+.fxp-col-actions .button-link-delete:hover,
+.fxp-col-actions .button-link-delete:focus { color: #8a2424; }
