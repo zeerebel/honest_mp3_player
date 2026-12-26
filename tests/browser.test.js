@@ -302,7 +302,14 @@ test("volume: keyboard and popover set the volume, it is saved, auto-mute is cle
 	var box = await page.locator("[data-fxp='vol-track']").boundingBox();
 	await page.mouse.click(box.x + 2, box.y + box.height * 0.2);   // near the top: loud
 	ok((await audio(page, "a.volume")) > 0.7, "clicking the slider sets the volume");
-	await page.mouse.click(box.x + 2, box.y + box.height - 0.2);
+	// A real drag from inside the slider to below its bottom edge (the value clamps to 0).
+	// Firefox and WebKit round pointer positions to whole pixels, so a click 0.2 px above
+	// the edge, as this used to be, landed 0.8 px up there.
+	await page.mouse.move(box.x + 2, box.y + box.height * 0.5);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 2, box.y + box.height * 0.8, { steps: 3 });
+	await page.mouse.move(box.x + 2, box.y + box.height + 12, { steps: 3 });
+	await page.mouse.up();
 	eq(await audio(page, "a.muted"), true, "dragging to the bottom mutes");
 	await page.done();
 });

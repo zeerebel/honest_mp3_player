@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Test: "dragging to the bottom mutes" is now a real drag from inside the volume slider to below its edge. It used to be a click 0.2 px above the edge, which Firefox and WebKit round to whole pixels. It passes on Chromium, Firefox and WebKit. No plugin change.
 - Settings playlist: the red "Remove" link uses core's darker red on the tinted rows (4.4:1 before, now above 4.5:1, WCAG AA). Test: hub probe `tests/family-wp/admin.js` ("Remove links meet 4.5:1 contrast") fails on the old CSS and passes now.
 - Uninstall guard corrected (outside review FF-01): this copy is now recognised by its own folder, not by `WP_UNINSTALL_PLUGIN`. A bulk delete uninstalls several plugins in one request and that constant keeps the first plugin's name, so the guard could skip cleanup for every other plugin in the batch; and a copy whose files were already deleted in the same bulk delete (the plugin list is cached) no longer blocks cleanup. `flux-family/tests/test-uninstall-guards.php` now covers both (68 checks).
 - Settings page: a little space between stacked checkbox rows, so a wrapped label no longer crowds the row below on a phone.
